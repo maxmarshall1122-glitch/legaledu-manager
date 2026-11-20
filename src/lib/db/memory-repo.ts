@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { newId } from "@/lib/ids";
 import { TABLES, type Row, type TableName } from "@/lib/types";
 import { FOREIGN_KEYS, HAS_UPDATED_AT, UNIQUE_KEYS } from "./schema-meta";
 import { RepoError, type NewRow, type Query, type Repo } from "./repo";
@@ -69,7 +69,7 @@ export class MemoryRepo implements Repo {
   async insert<T extends TableName>(table: T, row: NewRow<T>): Promise<Row<T>> {
     this.beforeRead();
     const now = new Date().toISOString();
-    const full: AnyRow = { id: randomUUID(), created_at: now, ...(row as object) } as AnyRow;
+    const full: AnyRow = { id: newId(), created_at: now, ...(row as object) } as AnyRow;
     if (HAS_UPDATED_AT.has(table)) full.updated_at = now;
     if (this.rows(table).some((r) => r.id === full.id)) throw new RepoError("unique_violation", `${table}.id`);
     this.checkUnique(table, full);

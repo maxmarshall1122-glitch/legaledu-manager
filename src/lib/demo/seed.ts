@@ -1,4 +1,5 @@
 import { MemoryRepo, type Snapshot } from "@/lib/db/memory-repo";
+import { deterministicIds, withIdGenerator } from "@/lib/ids";
 import { defaultRubric } from "@/lib/rubric";
 import { resetRateLimits } from "@/lib/rate-limit";
 import { createAssignment, setAssignmentStatus } from "@/lib/services/assignments";
@@ -48,7 +49,15 @@ const STUDENTS: { code: string; name: string; group: string; profile?: string }[
 
 const day = 86400_000;
 
-export async function buildDemoSeed(now = new Date()): Promise<{ snapshot: Snapshot; files: Map<string, Uint8Array> }> {
+/**
+ * Builds the fictional dataset. IDs are deterministic, so instances that seed
+ * with the same `now` produce the same records (needed on serverless hosts).
+ */
+export function buildDemoSeed(now = new Date()): Promise<{ snapshot: Snapshot; files: Map<string, Uint8Array> }> {
+  return withIdGenerator(deterministicIds("legaledu-demo-v1"), () => seed(now));
+}
+
+async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string, Uint8Array> }> {
   resetRateLimits();
   const repo = new MemoryRepo();
   const storage = new MemoryFileStorage();

@@ -1,0 +1,15 @@
+# Render Blueprint: free single-instance DEMO deployment with fictional data.
+# Data lives on the instance's temporary disk and resets on restart/redeploy.
+services:
+  - type: web
+    name: legaledu-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_SESSION_SECRET
+        generateValue: true

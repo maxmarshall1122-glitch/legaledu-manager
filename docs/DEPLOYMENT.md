@@ -15,6 +15,24 @@ requires Docker) works the same way with `npx supabase db reset` to apply the mi
 Quality gate before committing: `npm run check` (typecheck, lint, tests) and
 `npm run test:e2e`.
 
+## Public demo (fictional data, no database)
+
+Leave all `NEXT_PUBLIC_SUPABASE_*` variables unset and the app runs in demo
+mode with the fictional seed and the published demo accounts. Never enter real
+student data into a demo deployment.
+
+- **Vercel (free):** import the repository, add no Supabase variables, deploy.
+  Demo data lives in each serverless instance's temporary directory. All
+  instances of a deployment build identical seed data and share a derived
+  session key, so signing in and browsing work across instances; changes you
+  make (new students, uploads) can be lost when Vercel starts a new instance,
+  and resets on every redeploy. Optionally set `DEMO_SESSION_SECRET`.
+- **Render (free, steadier):** *New → Blueprint* → pick the repository; it
+  uses `render.yaml` (one instance, so changes persist until it restarts or
+  sleeps after inactivity).
+
+`/api/health` reports the active mode (`demo`, `supabase` or `misconfigured`).
+
 ## Production deployment
 
 The app is a standard Next.js 16 server application (`npm run build && npm start`,

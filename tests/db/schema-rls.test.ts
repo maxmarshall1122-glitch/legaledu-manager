@@ -52,7 +52,7 @@ beforeAll(async () => {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
     await db.query(fs.readFileSync(path.join(dir, f), "utf8"));
   }
-  seed = (await buildDemoSeed(new Date("2026-10-18T09:00:00Z"))).snapshot;
+  seed = (await buildDemoSeed(new Date())).snapshot;
   for (const p of seed.profiles) {
     await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [p.id, p.email, JSON.stringify({ full_name: p.full_name, role: "admin" })]);
     await db.query("update public.profiles set role = $2, full_name = $3, locale = $4 where id = $1", [p.id, p.role, p.full_name, p.locale]);

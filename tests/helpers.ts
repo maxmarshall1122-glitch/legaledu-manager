@@ -5,13 +5,17 @@ import type { Ctx } from "@/lib/services/core";
 import { MemoryFileStorage } from "@/lib/storage/storage";
 import type { SessionUser } from "@/lib/types";
 
+/** The seed is built relative to "today" (it contains future revision deadlines, which the services validate). */
+export const SEED_DATE = new Date();
+export const atSeed = (hoursAfter = 0) => new Date(SEED_DATE.getTime() + hoursAfter * 3600_000);
+
 export const LIMITS = { maxFileBytes: 2 * 1024 * 1024, maxFilesPerSubmission: 3 };
 
 let cached: Awaited<ReturnType<typeof buildDemoSeed>> | null = null;
 
 /** Fresh, isolated world (repo + storage) built from the fictional seed. */
 export async function world() {
-  cached ??= await buildDemoSeed(new Date("2026-10-18T09:00:00Z"));
+  cached ??= await buildDemoSeed(SEED_DATE);
   resetRateLimits();
   const repo = new MemoryRepo(cached.snapshot);
   const storage = new MemoryFileStorage();

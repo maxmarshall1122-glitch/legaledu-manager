@@ -1,12 +1,12 @@
 # Testing and latest results
 
-Run on 2026-10-18 in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
+Last full run on 2026-11-20 (Next.js 16.4.6) in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
 
 | Check | Command | Result |
 |---|---|---|
 | Type checking | `npm run typecheck` | ✅ 0 errors |
 | Lint (eslint-config-next 16) | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 89 passed, 0 failed (11 files) |
+| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 90 passed, 0 failed (11 files) |
 | Production build | `npm run build` | ✅ succeeded, 0 warnings |
 | Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 7 passed, 0 failed |
 
@@ -139,6 +139,7 @@ Not tested here (no credentials available): live Supabase project, live Anthropi
 
 **tests/seed.test.ts**
 
+- ✅ is deterministic: two instances seeding on the same day get identical IDs and files
 - ✅ fictional demo seed > builds a consistent dataset through the real services
 - ✅ fictional demo seed > dashboard figures are computed from records
 

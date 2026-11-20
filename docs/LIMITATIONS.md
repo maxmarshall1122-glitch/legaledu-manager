@@ -35,8 +35,10 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
 - **Excel export** is a UTF-8-BOM CSV that Excel opens correctly; native
   `.xlsx` is not produced.
 - **Rate limiting** is in-memory per server instance.
-- **Demo mode** stores data in a JSON file without cross-process locking; run
-  a single instance.
+- **Demo mode** stores data in a JSON file without cross-process locking. On
+  serverless hosts (Vercel) each instance keeps its own copy: seed data is
+  identical everywhere, but edits may not be visible on another instance and
+  reset on redeploy. Use a single-instance host (e.g. Render) for a steadier demo.
 - **Accessibility**: semantic structure, labels, focus states, keyboard
   dialogs (Radix), chart data tables and contrast-checked chart colors are in
   place; no formal WCAG audit or screen-reader testing was performed.

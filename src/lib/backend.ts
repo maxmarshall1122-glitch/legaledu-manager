@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { FileRepo } from "@/lib/db/file-repo";
@@ -34,6 +34,26 @@ async function writeSeedFiles(storage: LocalFileStorage, files: Map<string, Uint
   for (const [key, bytes] of files) await storage.put(key, bytes);
 }
 
+/** Same seed date for every instance started on the same UTC day → identical demo data. */
+function seedDate(): Date {
+  const d = new Date();
+  d.setUTCHours(9, 0, 0, 0);
+  return d;
+}
+
+/**
+ * Demo session-signing secret. DEMO_SESSION_SECRET wins. On Vercel without it,
+ * all instances of one deployment derive the same secret from the (non-public)
+ * project and deployment IDs, so a sign-in stays valid across instances.
+ * Demo mode only, and its accounts already use a published password.
+ */
+function vercelDemoSecret(): string | null {
+  const project = process.env.VERCEL_PROJECT_ID;
+  const deployment = process.env.VERCEL_DEPLOYMENT_ID;
+  if (!process.env.VERCEL || !project || !deployment) return null;
+  return createHash("sha256").update(`legaledu-demo-session:${project}:${deployment}`).digest("hex");
+}
+
 async function initDemo(): Promise<DemoBackend> {
   const dir = demoDir();
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -43,13 +63,13 @@ async function initDemo(): Promise<DemoBackend> {
   if (fs.existsSync(dbFile)) {
     repo = new FileRepo(dbFile);
   } else {
-    const seed = await buildDemoSeed();
+    const seed = await buildDemoSeed(seedDate());
     fs.rmSync(path.join(dir, "files"), { recursive: true, force: true });
     await writeSeedFiles(storage, seed.files);
     repo = new FileRepo(dbFile, seed.snapshot);
   }
   const secretFile = path.join(dir, "session-secret");
-  let secret = process.env.DEMO_SESSION_SECRET ?? "";
+  let secret = process.env.DEMO_SESSION_SECRET || vercelDemoSecret() || "";
   if (secret.length < 32) {
     if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, randomBytes(32).toString("hex"), { mode: 0o600 });
     secret = fs.readFileSync(secretFile, "utf8").trim();
@@ -67,7 +87,7 @@ export function getDemoBackend(): Promise<DemoBackend> {
 export async function resetDemoData(): Promise<void> {
   if (appMode() !== "demo") throw new Error("Not in demo mode");
   const demo = await getDemoBackend();
-  const seed = await buildDemoSeed();
+  const seed = await buildDemoSeed(seedDate());
   fs.rmSync(path.join(demoDir(), "files"), { recursive: true, force: true });
   await writeSeedFiles(demo.storage, seed.files);
   demo.repo.reset(seed.snapshot);

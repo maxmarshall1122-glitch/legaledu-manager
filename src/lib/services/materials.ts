@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { newId } from "@/lib/ids";
 import { invalid, notFound } from "@/lib/errors";
 import { validateUpload } from "@/lib/files/validate";
 import type { TeachingMaterial } from "@/lib/types";
@@ -36,7 +36,7 @@ export async function createMaterial(ctx: Ctx, input: unknown, file: UploadFile 
   if (file) {
     const res = await validateUpload(file.name, file.type, file.bytes, maxBytes);
     if (!res.ok) throw invalid(res.error, { file: res.error });
-    const key = `materials/${randomUUID()}/${randomUUID()}.${res.ext}`;
+    const key = `materials/${newId()}/${newId()}.${res.ext}`;
     await ctx.storage.put(key, file.bytes, res.mime);
     stored = { key, name: res.safeName, mime: res.mime, size: file.bytes.byteLength };
   }

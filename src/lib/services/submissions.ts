@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
+import { newId } from "@/lib/ids";
 import { AppError, invalid, notFound } from "@/lib/errors";
 import { extractText } from "@/lib/files/extract";
 import { validateUpload, type AllowedExt } from "@/lib/files/validate";
@@ -159,7 +160,7 @@ export async function uploadSubmission(
   }
   const comment = input.comment?.trim().slice(0, 2000) || null;
 
-  const submissionId = existing?.id ?? randomUUID();
+  const submissionId = existing?.id ?? newId();
   const version = existing ? existing.current_version + 1 : 1;
   const now = new Date();
   const deadline = existing?.status === "revision_required" && existing.revision_deadline ? existing.revision_deadline : assignment.deadline;
@@ -169,7 +170,7 @@ export async function uploadSubmission(
   const stored: { key: string; c: (typeof checked)[number]; sha256: string }[] = [];
   try {
     for (const c of checked) {
-      const key = `submissions/${submissionId}/${randomUUID()}.${c.ext}`;
+      const key = `submissions/${submissionId}/${newId()}.${c.ext}`;
       await ctx.storage.put(key, c.file.bytes, c.mime);
       stored.push({ key, c, sha256: createHash("sha256").update(c.file.bytes).digest("hex") });
     }
