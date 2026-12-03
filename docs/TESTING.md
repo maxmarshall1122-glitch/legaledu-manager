@@ -1,14 +1,14 @@
 # Testing and latest results
 
-Last full run on 2026-11-20 (Next.js 16.4.6) in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
+Last full run on 2026-12-03 (Next.js 16.4.6) in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
 
 | Check | Command | Result |
 |---|---|---|
 | Type checking | `npm run typecheck` | ✅ 0 errors |
 | Lint (eslint-config-next 16) | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 90 passed, 0 failed (11 files) |
+| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 121 passed, 0 failed (13 files) |
 | Production build | `npm run build` | ✅ succeeded, 0 warnings |
-| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 7 passed, 0 failed |
+| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 10 passed, 0 failed |
 
 ## Coverage of the acceptance criteria
 
@@ -27,13 +27,49 @@ Last full run on 2026-11-20 (Next.js 16.4.6) in the build environment (Node 22, 
 | Search and filtering | `students.test.ts`, `reports.test.ts`, e2e 3 |
 | CSV export | `reports.test.ts` (formula injection, quoting, BOM, missing ≠ 0), e2e 7 |
 | Missing AI credentials | `ai.test.ts`, e2e 6 (setup message shown) |
+| Mini-tests: no answer keys in the browser, random per-topic draw, server timing, forward-only, one tab per attempt | `mini-tests.test.ts`, e2e 8 |
+| Mini-tests: violation → cancelled attempt → restart → lock → lecturer unlock / retake | `mini-tests.test.ts`, e2e 8 & 9 |
+| Mini-tests: kazus (auto-graded case and written case graded by the lecturer), scaling to 40 points, results release | `mini-tests.test.ts`, e2e 8 |
+| Mini-tests: students cannot read questions/attempts/violations; violation log undeletable; test deletion cascades | `db/schema-rls.test.ts` |
+| "At least one mini-test every 3 weeks" plan | `mini-tests.test.ts` (windows, classification, draft planner, seeded semester) |
+| Integrity pledge and similarity indicators (staff-only) | `integrity.test.ts`, e2e 5 |
+| Google sign-in rules: email-domain allow-list, verified-email account linking, demo simulation | `integrity.test.ts` (domains), `db/schema-rls.test.ts` (`link_my_student`), e2e 10 |
 
 The PostgreSQL suite starts a temporary local cluster if PostgreSQL binaries are installed, or uses `TEST_DATABASE_URL` (as in `.github/workflows/ci.yml`). Without either, it is skipped — not faked.
 
-Not tested here (no credentials available): live Supabase project, live Anthropic/Gemini calls. See [LIMITATIONS.md](LIMITATIONS.md).
+Not tested here (no credentials available): live Supabase project, the real Google OAuth round trip, live Anthropic/Gemini calls. See [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Unit / integration tests
 
+**tests/ai.test.ts**
+
+- ✅ AI providers without credentials > are reported as not configured and return no client
+- ✅ AI providers without credentials > requesting a review fails gracefully with a setup message and changes nothing
+- ✅ AI providers without credentials > a configured key yields a provider without making any network call
+- ✅ AI review workflow (fake provider) > stores a pending suggestion separate from the review, with a validated provisional total
+- ✅ AI review workflow (fake provider) > students cannot request reviews or see suggestions
+- ✅ AI review workflow (fake provider) > rejects malformed or out-of-range model output
+- ✅ AI review workflow (fake provider) > maps provider failures (timeout, rate limit, auth) to safe messages
+- ✅ AI review workflow (fake provider) > enforces a per-user daily limit
+- ✅ AI review workflow (fake provider) > neutralises prompt-injection attempts that try to forge delimiter tags
+- ✅ AI review workflow (fake provider) > lecturer can approve after editing (marked edited) or reject; student never sees AI data
+- ✅ AI review workflow (fake provider) > truncates very long documents to the configured limit and records it
+
+**tests/assignments.test.ts**
+
+- ✅ assignments > creates a draft with default rubric (25/20/20/15/10/10) and a generated code
+- ✅ assignments > publishing requires target groups and a deadline
+- ✅ assignments > rejects deadline before issue date and empty rubric
+- ✅ assignments > edits rubric criteria (add/update/remove) but refuses to remove scored criteria
+- ✅ assignments > student view: only published assignments for the student's own groups
+- ✅ assignments > student view hides staff-only materials
+
+**tests/auth.test.ts**
+
+- ✅ demo session tokens > round-trips a signed session
+- ✅ demo session tokens > rejects tampered payloads, wrong secrets, garbage and expired tokens
+- ✅ server-side authorization > students cannot call any staff service
+- ✅ server-side authorization > lecturers and admins can use staff services
 
 **tests/files.test.ts**
 
@@ -52,19 +88,61 @@ Not tested here (no credentials available): live Supabase project, live Anthropi
 - ✅ file access control > students see only their own submissions in lists
 - ✅ file access control > students cannot download staff-only teaching materials
 
-**tests/ai.test.ts**
+**tests/grading.test.ts**
 
-- ✅ AI providers without credentials > are reported as not configured and return no client
-- ✅ AI providers without credentials > requesting a review fails gracefully with a setup message and changes nothing
-- ✅ AI providers without credentials > a configured key yields a provider without making any network call
-- ✅ AI review workflow (fake provider) > stores a pending suggestion separate from the review, with a validated provisional total
-- ✅ AI review workflow (fake provider) > students cannot request reviews or see suggestions
-- ✅ AI review workflow (fake provider) > rejects malformed or out-of-range model output
-- ✅ AI review workflow (fake provider) > maps provider failures (timeout, rate limit, auth) to safe messages
-- ✅ AI review workflow (fake provider) > enforces a per-user daily limit
-- ✅ AI review workflow (fake provider) > neutralises prompt-injection attempts that try to forge delimiter tags
-- ✅ AI review workflow (fake provider) > lecturer can approve after editing (marked edited) or reject; student never sees AI data
-- ✅ AI review workflow (fake provider) > truncates very long documents to the configured limit and records it
+- ✅ rubric totals > default rubric: total is the plain sum
+- ✅ rubric totals > custom weights and maximums scale to the assignment maximum
+- ✅ rubric totals > rejects out-of-range, negative, missing and non-numeric scores
+- ✅ rubric totals > final score may not exceed the maximum
+- ✅ grading workflow > saving a draft records the provisional score, moves to under review and keeps feedback unreleased
+- ✅ grading workflow > prevents invalid scores on the server
+- ✅ grading workflow > approving records final grade, history and audit; releases feedback; then requires a reason to change
+- ✅ grading workflow > manual final override with a reason is kept separate from the calculated total
+- ✅ grading workflow > revision requests release feedback to the student and set a future deadline
+
+**tests/i18n.test.ts**
+
+- ✅ Uzbek / English localization > both languages define exactly the same keys, none empty
+- ✅ Uzbek / English localization > placeholders match between languages
+- ✅ Uzbek / English localization > Uzbek strings are actually translated (not copied English) for user-facing labels
+- ✅ Uzbek / English localization > every status, type and enum value has a label in both languages
+- ✅ Uzbek / English localization > every literal translation key used in the source exists (no missing strings)
+- ✅ Uzbek / English localization > translates with interpolation and falls back safely
+- ✅ Uzbek / English localization > assignment and feedback templates exist in both languages
+
+**tests/integrity.test.ts**
+
+- ✅ similarity fingerprints (indicator only) > scores identical, near-identical and unrelated texts sensibly
+- ✅ similarity fingerprints (indicator only) > ignores case, punctuation and the different Uzbek apostrophes
+- ✅ similarity fingerprints (indicator only) > does not fingerprint texts that are too short to compare
+- ✅ integrity pledge on student uploads > requires the pledge from students and records when it was given
+- ✅ integrity pledge on student uploads > checks access before the pledge, and staff uploads carry no pledge
+- ✅ similarity report > flags the near-identical seeded essays for staff, never as a verdict
+- ✅ similarity report > finds byte-identical files across different assignments
+- ✅ similarity report > is staff-only
+- ✅ Google sign-in email-domain allow-list > parses and normalises the configured list
+- ✅ Google sign-in email-domain allow-list > accepts the domain and its subdomains only
+
+**tests/mini-tests.test.ts**
+
+- ✅ question bank import (original HTML test format) > maps compact fields, topics and default weights
+- ✅ question bank import (original HTML test format) > rejects broken JSON and invalid questions with reasons
+- ✅ mini-test engine: integrity rules > draws per-topic random questions, one at a time, with no answer key sent to the browser
+- ✅ mini-test engine: integrity rules > requires agreeing to the rules and an open window
+- ✅ mini-test engine: integrity rules > is invisible to students of other groups and while in draft
+- ✅ mini-test engine: integrity rules > is forward-only and time-limited per question on the server
+- ✅ mini-test engine: integrity rules > binds the attempt to the starting tab (token) and treats a reload/second window as a violation
+- ✅ mini-test engine: integrity rules > a violation cancels the attempt, the restart gets new random questions, and the 3rd violation locks the student
+- ✅ mini-test engine: integrity rules > grades all-or-nothing, scales to 40 and allows one completed attempt
+- ✅ mini-test engine: integrity rules > written kazus answers wait for the lecturer, then the score is recomputed
+- ✅ mini-test engine: integrity rules > finishing early leaves unopened questions unanswered
+- ✅ 3-week mini-test plan > splits the term into 21-day windows
+- ✅ 3-week mini-test plan > classifies windows as done / planned / missing / due / upcoming
+- ✅ 3-week mini-test plan > plans draft 40-point tests for uncovered windows and reports gaps
+- ✅ fictional demo seed: mini-tests > contains a finished test with results, a locked student and graded written cases
+- ✅ fictional demo seed: mini-tests > lets the demo student take the open Cyber law test end to end (with both kazus types)
+- ✅ fictional demo seed: mini-tests > shows the upcoming English test to its group only and keeps it closed until it opens
+- ✅ fictional demo seed: mini-tests > shows the 3-week plan for the seeded semester
 
 **tests/reports.test.ts**
 
@@ -79,33 +157,28 @@ Not tested here (no credentials available): live Supabase project, live Anthropi
 - ✅ global search and list filters > student search never reveals other students or their files
 - ✅ global search and list filters > assignment and submission filters
 
-**tests/auth.test.ts**
+**tests/retention.test.ts**
 
-- ✅ demo session tokens > round-trips a signed session
-- ✅ demo session tokens > rejects tampered payloads, wrong secrets, garbage and expired tokens
-- ✅ server-side authorization > students cannot call any staff service
-- ✅ server-side authorization > lecturers and admins can use staff services
+- ✅ data retention purge > dry run reports, real run deletes archived-assignment submissions and their files, and is audited
+- ✅ data retention purge > keeps recent data and is staff-only
 
-**tests/grading.test.ts**
+**tests/seed.test.ts**
 
-- ✅ rubric totals > default rubric: total is the plain sum
-- ✅ rubric totals > custom weights and maximums scale to the assignment maximum
-- ✅ rubric totals > rejects out-of-range, negative, missing and non-numeric scores
-- ✅ rubric totals > final score may not exceed the maximum
-- ✅ grading workflow > saving a draft records the provisional score, moves to under review and keeps feedback unreleased
-- ✅ grading workflow > prevents invalid scores on the server
-- ✅ grading workflow > approving records final grade, history and audit; releases feedback; then requires a reason to change
-- ✅ grading workflow > manual final override with a reason is kept separate from the calculated total
-- ✅ grading workflow > revision requests release feedback to the student and set a future deadline
+- ✅ fictional demo seed > builds a consistent dataset through the real services
+- ✅ fictional demo seed > dashboard figures are computed from records
+- ✅ fictional demo seed > is deterministic: two instances seeding on the same day get identical IDs and files
 
-**tests/assignments.test.ts**
+**tests/students.test.ts**
 
-- ✅ assignments > creates a draft with default rubric (25/20/20/15/10/10) and a generated code
-- ✅ assignments > publishing requires target groups and a deadline
-- ✅ assignments > rejects deadline before issue date and empty rubric
-- ✅ assignments > edits rubric criteria (add/update/remove) but refuses to remove scored criteria
-- ✅ assignments > student view: only published assignments for the student's own groups
-- ✅ assignments > student view hides staff-only materials
+- ✅ students > creates a student with group membership and an audit entry
+- ✅ students > prevents duplicate student IDs (case-insensitive) on create and edit
+- ✅ students > validates input on the server
+- ✅ students > edits a student and replaces group memberships
+- ✅ students > deleting a student removes their submissions, grades and stored files
+- ✅ students > student profile lists progress across assignments
+- ✅ search, filtering, sorting and pagination > filters by text, group, status and year
+- ✅ search, filtering, sorting and pagination > sorts and paginates
+- ✅ groups > manages members and rejects duplicate names
 
 **tests/db/schema-rls.test.ts**
 
@@ -123,40 +196,10 @@ Not tested here (no credentials available): live Supabase project, live Anthropi
 - ✅ Supabase schema + RLS on PostgreSQL > grade history and audit logs are append-only
 - ✅ Supabase schema + RLS on PostgreSQL > database rejects rubric scores above the criterion maximum and final scores above the assignment maximum
 - ✅ Supabase schema + RLS on PostgreSQL > private storage: students can read only objects of their own submissions
+- ✅ Supabase schema + RLS on PostgreSQL > mini-tests: students never read questions, answer keys, attempts or violation logs directly
+- ✅ Supabase schema + RLS on PostgreSQL > mini-tests: violation logs cannot be deleted; deleting a whole test cascades, a used question cannot be deleted alone
+- ✅ Supabase schema + RLS on PostgreSQL > Google sign-in linking: only a verified email links a student account to the matching student record
 - ✅ Supabase schema + RLS on PostgreSQL > deleting a student cascades to their submissions, reviews and grade history
-
-**tests/students.test.ts**
-
-- ✅ students > creates a student with group membership and an audit entry
-- ✅ students > prevents duplicate student IDs (case-insensitive) on create and edit
-- ✅ students > validates input on the server
-- ✅ students > edits a student and replaces group memberships
-- ✅ students > deleting a student removes their submissions, grades and stored files
-- ✅ students > student profile lists progress across assignments
-- ✅ search, filtering, sorting and pagination > filters by text, group, status and year
-- ✅ search, filtering, sorting and pagination > sorts and paginates
-- ✅ groups > manages members and rejects duplicate names
-
-**tests/seed.test.ts**
-
-- ✅ is deterministic: two instances seeding on the same day get identical IDs and files
-- ✅ fictional demo seed > builds a consistent dataset through the real services
-- ✅ fictional demo seed > dashboard figures are computed from records
-
-**tests/retention.test.ts**
-
-- ✅ data retention purge > dry run reports, real run deletes archived-assignment submissions and their files, and is audited
-- ✅ data retention purge > keeps recent data and is staff-only
-
-**tests/i18n.test.ts**
-
-- ✅ Uzbek / English localization > both languages define exactly the same keys, none empty
-- ✅ Uzbek / English localization > placeholders match between languages
-- ✅ Uzbek / English localization > Uzbek strings are actually translated (not copied English) for user-facing labels
-- ✅ Uzbek / English localization > every status, type and enum value has a label in both languages
-- ✅ Uzbek / English localization > every literal translation key used in the source exists (no missing strings)
-- ✅ Uzbek / English localization > translates with interpolation and falls back safely
-- ✅ Uzbek / English localization > assignment and feedback templates exist in both languages
 
 ## End-to-end tests (Playwright)
 
@@ -167,3 +210,6 @@ Not tested here (no credentials available): live Supabase project, live Anthropi
 - ✅ student: sees the assignment, uploads a file; cannot open staff pages
 - ✅ lecturer: grades the submission with rubric, approves; student sees the final score
 - ✅ reports export CSV and dark theme / mobile navigation work
+- ✅ student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result
+- ✅ lecturer: sees the attempt and the violation log; unlocks a locked student
+- ✅ demo Google sign-in: unknown emails are refused; first sign-in links a fictional student record

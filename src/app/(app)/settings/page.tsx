@@ -4,7 +4,8 @@ import { LanguageSwitcher, ThemeToggle } from "@/components/app-shell";
 import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, Table, Td, Th } from "@/components/ui";
 import { providerStatus } from "@/lib/ai/providers";
 import { requirePageCtx } from "@/lib/auth/server";
-import { appMode, dataRetentionDays, uploadLimits } from "@/lib/config";
+import { appMode, authConfig, dataRetentionDays, uploadLimits } from "@/lib/config";
+import { testsConfigured } from "@/lib/backend";
 import { ALLOWED_EXTENSIONS } from "@/lib/files/validate";
 import { formatDate } from "@/lib/format";
 import { isStaff } from "@/lib/services/core";
@@ -24,8 +25,16 @@ export default async function SettingsPage() {
   const ai = providerStatus();
   const limits = uploadLimits();
   const retention = dataRetentionDays();
+  const auth = authConfig();
+  const testsReady = testsConfigured();
   const theme = (await cookies()).get("le_theme")?.value === "dark" ? "dark" : "light";
   const audit = staff ? await listAuditLog(ctx, 100) : [];
+  const statusRow = (ok: boolean, text: string) => (
+    <span className="inline-flex items-center gap-2">
+      {ok ? <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" /> : <XCircle className="h-4 w-4 text-muted" aria-hidden="true" />}
+      {text}
+    </span>
+  );
   const providerRow = (name: string, p: { configured: boolean; model: string }) => (
     <span className="inline-flex items-center gap-2">
       {p.configured ? <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" /> : <XCircle className="h-4 w-4 text-muted" aria-hidden="true" />}
@@ -78,6 +87,17 @@ export default async function SettingsPage() {
                       </span>
                     ),
                   },
+                  {
+                    label: t("settings.signIn"),
+                    value: (
+                      <span className="flex flex-col gap-1">
+                        {statusRow(auth.google, auth.googleSimulated ? t("settings.googleSimulated") : auth.google ? t("settings.googleOn") : t("settings.googleOff"))}
+                        {statusRow(auth.password, auth.password ? t("settings.passwordOn") : t("settings.passwordOff"))}
+                        {statusRow(auth.allowedDomains.length > 0, auth.allowedDomains.length ? t("settings.domains", { domains: auth.allowedDomains.join(", ") }) : t("settings.domainsAny"))}
+                      </span>
+                    ),
+                  },
+                  { label: t("settings.miniTests"), value: statusRow(testsReady, testsReady ? t("settings.miniTestsReady") : t("settings.miniTestsMissing")) },
                   { label: t("settings.maxFileSize"), value: `${Math.round(limits.maxFileBytes / 1024 / 1024)} MB` },
                   { label: t("settings.maxFiles"), value: limits.maxFilesPerSubmission },
                   { label: t("settings.allowedTypes"), value: ALLOWED_EXTENSIONS.map((e) => e.toUpperCase()).join(", ") },

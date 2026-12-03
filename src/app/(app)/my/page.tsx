@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { FolderOpen } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, WORK_STATUS_TONE } from "@/components/ui";
+import { FolderOpen, Timer } from "lucide-react";
+import { Alert, Badge, Card, EmptyState, LinkButton, PageHeader, WORK_STATUS_TONE } from "@/components/ui";
+import { getSystemRepo } from "@/lib/backend";
+import { listTestsForStudent } from "@/lib/tests/engine";
 import { requirePageCtx } from "@/lib/auth/server";
 import { daysUntil, formatDate } from "@/lib/format";
 import { listAssignmentsForStudent } from "@/lib/services/assignments";
@@ -15,9 +17,22 @@ export default async function MyAssignmentsPage() {
   const t = makeT(ctx.locale);
   const L = ctx.locale;
   const rows = await listAssignmentsForStudent(ctx);
+  const sys = await getSystemRepo();
+  const openTests = sys ? (await listTestsForStudent(ctx, { sys })).filter((x) => x.state === "open") : [];
   return (
     <>
       <PageHeader title={t("portal.title")} description={t("portal.subtitle")} />
+      {openTests.length > 0 && (
+        <Alert tone="warning" className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2">
+            <Timer className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("runner.openNow", { n: openTests.length, title: openTests[0].test.title })}
+          </span>
+          <LinkButton href={openTests.length === 1 ? `/my/tests/${openTests[0].test.id}` : "/my/tests"} size="sm">
+            {t("runner.goToTest")}
+          </LinkButton>
+        </Alert>
+      )}
       {rows.length === 0 ? (
         <Card>
           <EmptyState icon={<FolderOpen className="h-10 w-10" />} title={t("portal.empty")} />

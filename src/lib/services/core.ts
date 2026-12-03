@@ -87,7 +87,7 @@ export async function audit(
  * column default (safe under concurrency and RLS, where a student cannot see
  * other students' rows); returning undefined lets that default apply.
  */
-export async function nextCode(ctx: Ctx, table: "assignments" | "submissions", prefix: string, width: number): Promise<string> {
+export async function nextCode(ctx: Ctx, table: "assignments" | "submissions" | "tests", prefix: string, width: number): Promise<string> {
   if (ctx.repo.kind === "supabase") return undefined as unknown as string;
   const rows = await ctx.repo.list(table);
   let max = 0;

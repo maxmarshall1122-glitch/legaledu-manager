@@ -56,6 +56,7 @@ export function UploadForm({
         if (tooBig) return setError(t("validation.fileSize", { name: tooBig.name }));
         const badType = files.find((f) => !/\.(pdf|docx|pptx|txt)$/i.test(f.name));
         if (badType) return setError(t("validation.fileType", { name: badType.name }));
+        if (!studentsByAssignment && fd.get("integrity_confirmed") !== "on") return setError(t("submissions.pledgeRequired"));
         const res = await run(() => uploadSubmissionAction(fd));
         if (res.ok) {
           formRef.current?.reset();
@@ -103,6 +104,12 @@ export function UploadForm({
       <Field label={studentsByAssignment ? t("submissions.comment") : t("portal.commentLabel")} htmlFor="u-comment">
         <Textarea id="u-comment" name="comment" rows={3} maxLength={2000} />
       </Field>
+      {!studentsByAssignment && (
+        <label className="flex items-start gap-2.5 rounded-md border border-border bg-surface-muted/60 p-3 text-sm text-foreground">
+          <input type="checkbox" name="integrity_confirmed" required className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+          <span>{t("submissions.pledge")}</span>
+        </label>
+      )}
       <div className="flex justify-end">
         <SubmitButton pending={pending}>
           <Upload className="h-4 w-4" aria-hidden="true" />

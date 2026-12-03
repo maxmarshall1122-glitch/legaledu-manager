@@ -71,10 +71,10 @@ describe("submissions", () => {
   it("student uploads to an assignment for their group; resubmission preserves earlier versions", async () => {
     const w = await world();
     const a2 = (await w.repo.list("assignments")).find((a) => a.title.startsWith("Legal terminology"))!;
-    const s = await uploadSubmission(w.student1, { assignment_id: a2.id, files: [txtFile("v1.txt", "first")] }, LIMITS);
+    const s = await uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, files: [txtFile("v1.txt", "first")] }, LIMITS);
     expect(s.status).toBe("submitted");
     expect(s.student_id).toBe(w.student1.user.student_id);
-    const s2 = await uploadSubmission(w.student1, { assignment_id: a2.id, files: [txtFile("v2.txt", "second"), txtFile("annex.txt")] }, LIMITS);
+    const s2 = await uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, files: [txtFile("v2.txt", "second"), txtFile("annex.txt")] }, LIMITS);
     expect(s2.id).toBe(s.id);
     expect(s2.current_version).toBe(2);
     const d = await getSubmissionDetail(w.student1, s.id);
@@ -90,7 +90,7 @@ describe("submissions", () => {
     const revision = (await w.repo.list("submissions")).find((s) => s.status === "revision_required")!;
     const student = await w.repo.get("students", revision.student_id);
     const ctx = w.ctx({ id: w.student2.user.id, role: "student", full_name: "s", email: null, student_id: student!.id });
-    const s = await uploadSubmission(ctx, { assignment_id: revision.assignment_id, files: [txtFile("revised.txt")] }, LIMITS);
+    const s = await uploadSubmission(ctx, { integrity_confirmed: true, assignment_id: revision.assignment_id, files: [txtFile("revised.txt")] }, LIMITS);
     expect(s.status).toBe("resubmitted");
     expect(s.current_version).toBe(2);
   });
@@ -100,10 +100,10 @@ describe("submissions", () => {
     const a2 = (await w.repo.list("assignments")).find((a) => a.title.startsWith("Legal terminology"))!;
     const crim = (await w.repo.list("assignments")).find((a) => a.title.startsWith("Ehtiyotsizlik"))!;
     const other = w.byCode("DEMO-24-0002");
-    await expect(uploadSubmission(w.student1, { assignment_id: a2.id, student_id: other.id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toBeInstanceOf(AppError);
-    await expect(uploadSubmission(w.student1, { assignment_id: crim.id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toSatisfy((e: unknown) => (e as AppError).code === "not_found");
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, student_id: other.id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toBeInstanceOf(AppError);
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: crim.id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toSatisfy((e: unknown) => (e as AppError).code === "not_found");
     const graded = (await w.repo.list("submissions")).find((s) => s.student_id === w.student1.user.student_id && s.status === "graded")!;
-    await expect(uploadSubmission(w.student1, { assignment_id: graded.assignment_id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toSatisfy(
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: graded.assignment_id, files: [txtFile("x.txt")] }, LIMITS)).rejects.toSatisfy(
       (e: unknown) => (e as AppError).messageKey === "submissions.notAccepting",
     );
   });
@@ -112,9 +112,9 @@ describe("submissions", () => {
     const w = await world();
     const a2 = (await w.repo.list("assignments")).find((a) => a.title.startsWith("Legal terminology"))!;
     const before = w.storage.files.size;
-    await expect(uploadSubmission(w.student1, { assignment_id: a2.id, files: [1, 2, 3, 4].map((i) => txtFile(`${i}.txt`)) }, LIMITS)).rejects.toBeInstanceOf(AppError);
-    await expect(uploadSubmission(w.student1, { assignment_id: a2.id, files: [{ name: "x.pdf", type: "application/pdf", bytes: txt("not pdf") }] }, LIMITS)).rejects.toBeInstanceOf(AppError);
-    await expect(uploadSubmission(w.student1, { assignment_id: a2.id, files: [] }, LIMITS)).rejects.toBeInstanceOf(AppError);
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, files: [1, 2, 3, 4].map((i) => txtFile(`${i}.txt`)) }, LIMITS)).rejects.toBeInstanceOf(AppError);
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, files: [{ name: "x.pdf", type: "application/pdf", bytes: txt("not pdf") }] }, LIMITS)).rejects.toBeInstanceOf(AppError);
+    await expect(uploadSubmission(w.student1, { integrity_confirmed: true, assignment_id: a2.id, files: [] }, LIMITS)).rejects.toBeInstanceOf(AppError);
     expect(w.storage.files.size).toBe(before);
   });
 

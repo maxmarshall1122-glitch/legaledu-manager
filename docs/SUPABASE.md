@@ -32,6 +32,7 @@ Or paste each file from `supabase/migrations/` into the SQL editor, in filename 
 | `…0002_rls.sql` | Row-level security for every table, role helpers, role-change protection, student update guard |
 | `…0003_storage.sql` | Private bucket `academic-files` (type/size limits) and storage policies |
 | `…0004_reference_data.sql` | The six predefined subjects |
+| `…0005_mini_tests_integrity_google.sql` | Mini-test tables (tests, questions, attempts, items, violations, academic terms) with RLS that keeps questions/attempts away from students, integrity columns (pledge time, text fingerprints), `link_my_student()` for Google sign-in |
 
 These migrations are exercised against PostgreSQL 16 by `tests/db/schema-rls.test.ts`
 using stand-ins for Supabase's `auth` and `storage` schemas. They have **not**
@@ -46,8 +47,15 @@ cp .env.example .env.local
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon/publishable key>
 ```
 
-The web app only uses the anon key with the signed-in user's session, so every
-query is filtered by RLS. The service-role key is used **only** by offline scripts.
+The web app uses the anon key with the signed-in user's session, so every
+query is filtered by RLS. One exception: the **mini-test engine** needs
+`SUPABASE_SERVICE_ROLE_KEY` (server-side only, never `NEXT_PUBLIC_…`). Students
+cannot read questions or attempts at all, so the engine reads and writes them
+with that key, and only after it has authorized the student
+(group, test window, attempt token). Without the key, everything except
+mini-tests works. The offline scripts also use it.
+
+For Google sign-in see [GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md).
 
 ## 4. Create users and assign roles
 
@@ -68,9 +76,11 @@ promote themselves.
 
 ### Student portal accounts (optional)
 
-Students do not need accounts for the lecturer to manage their work. To let a
-student sign in and submit online: create their auth user, then link it to the
-student record:
+Students do not need accounts for the lecturer to manage their work. With
+**Google sign-in** ([GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md)), a student who signs
+in with the verified email stored on their student record is linked
+automatically (`public.link_my_student()`). Otherwise create their auth user
+and link it to the student record manually:
 
 ```sql
 update public.students set profile_id = (select id from public.profiles where email = 'student@your-university.uz')
@@ -98,5 +108,7 @@ Note: it has been type-checked but not run against a live project during this bu
 | Reviews, feedback | all | own, only after release (approval or revision request) |
 | Rubric scores, grade history, AI suggestions | all (history append-only) | none |
 | Teaching materials | all | visible ones for their subjects/assignments |
+| Mini-tests | all | published/closed tests of their groups (title and times only) |
+| Test questions, attempts, answers, violation log | all (violation log cannot be deleted) | none directly; only through the server-side test engine, one question at a time, after authorization |
 | Audit log | read; insert own | insert own (e.g. uploads) |
 | Storage objects | all | own submission folders; visible materials |

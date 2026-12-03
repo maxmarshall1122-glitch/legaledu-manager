@@ -12,6 +12,7 @@ import { uploadSubmission, type UploadFile } from "@/lib/services/submissions";
 import { MemoryFileStorage } from "@/lib/storage/storage";
 import type { AssignmentType, Locale, SessionUser } from "@/lib/types";
 import { makeDocx, makePdf, makePptx, txt } from "./sample-files";
+import { seedMiniTests } from "./seed-tests";
 import { DEFAULT_SUBJECTS } from "./subjects";
 
 /**
@@ -223,11 +224,16 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
   const essay = (title: string, who: string) =>
     `${title}\n\nFICTIONAL DEMO SUBMISSION — ${who}\n\nKirish. Ushbu toʻqima esse shaxsga doir maʼlumotlarni himoya qilishning ikki yondashuvini qiyoslaydi.\n\nAsosiy qism. Birinchidan, rozilik tamoyili... Ikkinchidan, maʼlumotlarni transchegaraviy uzatish...\n\nXulosa. Har ikki tizim ham shaxs huquqlarini himoya qilishga qaratilgan, biroq ijro mexanizmlari farq qiladi.\n`;
 
-  const up = async (assignmentId: string, code: string, files: UploadFile[], comment: string | null, submittedOffsetDays: number) => {
+  /** Seeds a submission as if the student had uploaded it (with the integrity pledge unless `pledge` is false). */
+  const up = async (assignmentId: string, code: string, files: UploadFile[], comment: string | null, submittedOffsetDays: number, pledge = true) => {
     const s = await uploadSubmission(ctx, { assignment_id: assignmentId, student_id: students[code], comment, files }, { maxFileBytes: 20 * 1024 * 1024, maxFilesPerSubmission: 5 });
     const assignment = await repo.get("assignments", assignmentId);
     const submittedAt = iso(submittedOffsetDays, 18, 30);
-    await repo.update("submissions", s.id, { submitted_at: submittedAt, is_late: Boolean(assignment?.deadline && submittedAt > assignment.deadline) });
+    await repo.update("submissions", s.id, {
+      submitted_at: submittedAt,
+      is_late: Boolean(assignment?.deadline && submittedAt > assignment.deadline),
+      integrity_confirmed_at: pledge ? submittedAt : null,
+    });
     return s;
   };
   const scores = (criteria: { id: string }[], values: number[], comments: string[] = []) =>
@@ -268,7 +274,7 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
   await up(a3.a.id, "DEMO-23-0012", [{ name: "keys_taqdimot.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION", "Umid K."], ["Masala", "Qoida"], ["Xulosa"]]) }], null, -10);
 
   // A6 — archived presentation
-  const s10 = await up(a6.a.id, "DEMO-23-0010", [{ name: "mustaqillik.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION"], ["Sudyalar mustaqilligi"]]) }], null, -61);
+  const s10 = await up(a6.a.id, "DEMO-23-0010", [{ name: "mustaqillik.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION"], ["Sudyalar mustaqilligi"]]) }], null, -61, false); // last semester, before the pledge existed
   await approveGrade(ctx, { submission_id: s10.id, scores: scores(a6.criteria, [20, 16, 15, 12, 8, 9]) });
   await markCompleted(ctx, s10.id);
   await setAssignmentStatus(ctx, a6.a.id, "archived");
@@ -278,6 +284,9 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
   await createMaterial(ctx, { title: "Esse uchun adabiyotlar roʻyxati", subject_id: subjects.CYBER, assignment_id: a1.a.id, visible_to_students: true }, { name: "adabiyotlar.txt", type: "text/plain", bytes: txt("FICTIONAL DEMO MATERIAL\n\n1. Toʻqima darslik...\n2. Toʻqima maqola...\n") }, 20 * 1024 * 1024);
   await createMaterial(ctx, { title: "Case file (staff only)", subject_id: subjects.CRIM, assignment_id: a3.a.id, visible_to_students: false }, { name: "case_file.pdf", type: "application/pdf", bytes: makePdf(["FICTIONAL DEMO MATERIAL", "Case facts for instructors only."]) }, 20 * 1024 * 1024);
   await createMaterial(ctx, { title: "Legal English glossary (external)", subject_id: subjects["LEGAL-ENG"], external_url: "https://example.org/legal-english-glossary", visible_to_students: true }, null, 20 * 1024 * 1024);
+
+  // Mini-tests: semester plan, a finished test with results, an open test and an upcoming one.
+  await seedMiniTests({ ctx, subjects, groups, students, iso });
 
   // Seeding is not user activity: start with an empty audit log.
   const snapshot = repo.snapshot();

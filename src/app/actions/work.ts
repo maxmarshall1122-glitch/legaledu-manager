@@ -21,6 +21,7 @@ export async function uploadSubmissionAction(form: FormData) {
           assignment_id: String(form.get("assignment_id") ?? ""),
           student_id: (form.get("student_id") as string | null) || null,
           comment: (form.get("comment") as string | null) || null,
+          integrity_confirmed: form.get("integrity_confirmed") === "on",
           files,
         },
         uploadLimits(),

@@ -19,13 +19,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/assignments", label: t("nav.assignments"), icon: "assignments" },
         { href: "/submissions", label: t("nav.submissions"), icon: "submissions" },
         { href: "/grading", label: t("nav.grading"), icon: "grading" },
+        { href: "/tests", label: t("nav.tests"), icon: "tests" },
+        { href: "/integrity", label: t("nav.integrity"), icon: "integrity" },
         { href: "/materials", label: t("nav.materials"), icon: "materials" },
         { href: "/reports", label: t("nav.reports"), icon: "reports" },
+        { href: "/guide", label: t("nav.guide"), icon: "guide" },
         { href: "/settings", label: t("nav.settings"), icon: "settings" },
       ]
     : [
         { href: "/my", label: t("nav.myAssignments"), icon: "my" },
+        { href: "/my/tests", label: t("nav.myTests"), icon: "tests" },
         { href: "/my/feedback", label: t("nav.myFeedback"), icon: "feedback" },
+        { href: "/guide", label: t("nav.guide"), icon: "guide" },
         { href: "/settings", label: t("nav.settings"), icon: "settings" },
       ];
   return (

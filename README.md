@@ -2,9 +2,11 @@
 
 Academic work management for a university law lecturer: students and groups,
 six subject areas, assignments with rubrics, electronic submissions, grading
-and feedback with revision tracking, teaching materials, reports/exports,
-optional AI-assisted review (Anthropic Claude / Google Gemini), and a full
-**Uzbek (default) / English** interface.
+and feedback with revision tracking, **server-side 40-point mini-tests with
+anti-cheating rules (including kazus questions) and a "one test every 3 weeks"
+plan**, academic-integrity checks, teaching materials, reports/exports,
+optional AI-assisted review (Anthropic Claude / Google Gemini), sign-in with
+email/password or **Google**, and a full **Uzbek (default) / English** interface.
 
 > **Two modes.** With Supabase configured, the app uses PostgreSQL, Supabase
 > Auth and a private Storage bucket, protected by row-level security. Without
@@ -33,6 +35,13 @@ Sign in with a fictional account (password `demo-2026`, override with `DEMO_PASS
 All people, records, texts and grades in demo mode are invented. Reset them
 from **Settings → Reset demo data**, or `npm run demo:reset`.
 
+The **Google orqali kirish / Sign in with Google** button in demo mode opens a
+labelled *simulation* (nothing is sent to Google). Choose *Bekzod Aliyev
+(fictional)* to see a first sign-in link an account to an existing student
+record. The demo also contains mini-tests: as `student1`, open **Mening
+testlarim / My tests** and take the open Cyber Law test. As the lecturer, see
+**Mini-tests**, the **3-week plan** and the **Integrity** report.
+
 ## Features
 
 | Area | What you can do |
@@ -49,7 +58,12 @@ from **Settings → Reset demo data**, or `npm run demo:reset`.
 | Reports | Assignment register, submission status, outstanding work, grade summary, per-student progress, subject performance; filters by subject/group/assignment/status/date; CSV and Excel-compatible (UTF-8 BOM) exports with formula-injection protection. Missing data shows as “—”/empty, never 0. |
 | Search | Global search across student IDs/names, assignments, subjects and filenames — limited to what the user may see. |
 | Student portal | Published assignments for the student's groups, instructions, materials, upload/resubmit, own files, released feedback and approved scores only. |
-| Settings | Language, theme, profile, backend/AI/upload status, privacy & retention info, audit log, demo reset. |
+| Mini-tests | 40-point tests per subject and group: single/multiple/true-false questions, **kazus** (case) questions graded automatically or written answers graded by the lecturer; random draw per topic, shuffled options, one question at a time from the server, server-side timing, forward-only; violations (tab/window switch, fullscreen exit, reload, second window, devtools/screenshot/print keys) cancel the attempt → restart → lock after N; reading lens and watermark; results, CSV export, unlock/retake, release of results; JSON import (including the earlier HTML test format). See [docs/MINI-TESTS.md](docs/MINI-TESTS.md). |
+| 3-week plan | Semester split into 21-day windows; grid of done / planned / due / missed per subject and group; one click creates 40-point drafts; dashboard warnings. |
+| Integrity | Honour pledge before every student upload; similarity indicators (MinHash over extracted text) within an assignment and byte-identical files across assignments; staff-only, never a verdict. |
+| Sign-in | Email/password and/or Google (Supabase OAuth, PKCE); optional student email-domain allow-list; first Google sign-in links the account to the student record with the same verified email. See [docs/GOOGLE-SIGN-IN.md](docs/GOOGLE-SIGN-IN.md). |
+| Guide | In-app bilingual guide (**Qoʻllanma**) explaining mini-tests, anti-cheating limits, kazus, the plan, integrity checks and Google sign-in. |
+| Settings | Language, theme, profile, backend/AI/upload/sign-in/mini-test status, privacy & retention info, audit log, demo reset. |
 
 ## Architecture
 
@@ -96,6 +110,8 @@ primitives · React Hook Form + Zod 4 · Recharts 3 · Supabase (supabase-js 2,
 ## Documentation
 
 - [docs/SUPABASE.md](docs/SUPABASE.md) — connecting Supabase (database, auth, storage, roles)
+- [docs/MINI-TESTS.md](docs/MINI-TESTS.md) — mini-tests, anti-cheating (and its limits), the 3-week plan, question-bank import
+- [docs/GOOGLE-SIGN-IN.md](docs/GOOGLE-SIGN-IN.md) — Google sign-in setup (Uzbek and English)
 - [docs/AI-PROVIDERS.md](docs/AI-PROVIDERS.md) — configuring Claude and Gemini
 - [docs/PRIVACY-AND-RETENTION.md](docs/PRIVACY-AND-RETENTION.md) — institutional privacy, retention and deletion
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — running locally and deploying securely

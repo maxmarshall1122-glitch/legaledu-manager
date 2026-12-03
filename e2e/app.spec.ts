@@ -21,7 +21,7 @@ test("rejects wrong password and redirects anonymous users to login", async ({ p
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Elektron pochta").fill("lecturer@demo.legaledu.local");
   await page.getByLabel("Parol").fill("wrong");
-  await page.getByRole("button", { name: "Kirish" }).click();
+  await page.getByRole("button", { name: "Kirish", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "notoʻgʻri" })).toBeVisible();
 });
 
@@ -30,7 +30,7 @@ test("lecturer: Uzbek by default, every navigation item works, language persists
   await expect(page.getByRole("heading", { level: 1, name: "Boshqaruv paneli" })).toBeVisible();
   await expect(page.getByText("Demo rejim")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first();
-  const items = ["Talabalar", "Guruhlar", "Fanlar", "Topshiriqlar", "Topshirilgan ishlar", "Baholash va fikr-mulohaza", "Oʻquv materiallari", "Hisobotlar", "Sozlamalar", "Boshqaruv paneli"];
+  const items = ["Talabalar", "Guruhlar", "Fanlar", "Topshiriqlar", "Topshirilgan ishlar", "Baholash va fikr-mulohaza", "Mini-testlar", "Halollik", "Oʻquv materiallari", "Hisobotlar", "Qoʻllanma", "Sozlamalar", "Boshqaruv paneli"];
   for (const name of items) {
     await nav.getByRole("link", { name }).click();
     await expect(page.locator("h1")).toBeVisible();
@@ -85,12 +85,18 @@ test("student: sees the assignment, uploads a file; cannot open staff pages", as
   await login(page, "student1@demo.legaledu.local");
   await expect(page).toHaveURL(/\/my$/);
   await page.getByRole("link", { name: "E2E fictional essay" }).click();
+  const pledge = page.getByRole("checkbox", { name: /mustaqil|independently/ });
   await page.getByLabel(/Files|Fayllar/).setInputFiles({ name: "my-essay.txt", mimeType: "text/plain", buffer: Buffer.from("Fictional essay text for E2E.") });
+  // the integrity pledge is required before uploading
+  await page.getByRole("button", { name: /^(Upload|Yuklash)$/ }).click();
+  await expect(page.getByText(/halollik majburiyatini tasdiqlang|confirm the honour pledge/i).first()).toBeVisible();
+  await pledge.check();
   await page.getByRole("button", { name: /^(Upload|Yuklash)$/ }).click();
   await expect(page.getByText(/Submission uploaded\.|Ish yuklandi\./)).toBeVisible();
   await expect(page.getByText("my-essay.txt")).toBeVisible();
   // spoofed file is rejected server-side
   await page.getByLabel(/Files|Fayllar/).setInputFiles({ name: "evil.pdf", mimeType: "application/pdf", buffer: Buffer.from("MZ not a pdf") });
+  await pledge.check();
   await page.getByRole("button", { name: /^(Upload|Yuklash)$/ }).click();
   await expect(page.getByRole("alert").filter({ hasText: "evil.pdf" })).toBeVisible();
 
@@ -139,4 +145,72 @@ test("reports export CSV and dark theme / mobile navigation work", async ({ page
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Students" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
+});
+
+test("student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result", async ({ page }) => {
+  await login(page, "student1@demo.legaledu.local");
+  await expect(page.getByText(/Hozir 1 ta mini-test ochiq/)).toBeVisible();
+  await page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first().getByRole("link", { name: "Mening testlarim" }).click();
+  await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
+  await expect(page.getByRole("heading", { name: "Qoidalar" })).toBeVisible();
+  const start = page.getByRole("button", { name: "Testni boshlash" });
+  await expect(start).toBeDisabled();
+  await page.getByRole("checkbox", { name: /mustaqil/ }).check();
+  await start.click();
+  await expect(page.getByText("6 tadan 1-savol")).toBeVisible();
+  // The question text is drawn on a canvas ("reading lens"): it is not in the page text.
+  await expect(page.locator("canvas").first()).toBeVisible();
+  // Trying to open developer tools is a violation: the attempt is cancelled.
+  await page.keyboard.press("F12");
+  await expect(page.getByRole("heading", { name: "Qoidabuzarlik qayd etildi" })).toBeVisible();
+  await expect(page.getByText(/Qoidabuzarliklar: 1\/3/)).toBeVisible();
+  await page.getByRole("button", { name: "Test sahifasiga qaytish" }).click();
+  await page.getByRole("checkbox", { name: /mustaqil/ }).check();
+  await page.getByRole("button", { name: /Qaytadan boshlash/ }).click();
+  for (let i = 1; i <= 6; i++) {
+    await expect(page.getByText(`6 tadan ${i}-savol`)).toBeVisible();
+    const answer = page.getByLabel("Javobingiz");
+    if (await answer.isVisible()) await answer.fill("Fictional written analysis for the end-to-end test.");
+    else await page.getByRole("button", { name: "A", exact: true }).click();
+    await page.getByRole("button", { name: /^(Keyingi|Yuborish va yakunlash)$/ }).click();
+  }
+  await expect(page.getByText("Test yakunlandi")).toBeVisible();
+  await expect(page.getByText("Javoblaringiz saqlandi.")).toBeVisible();
+  await page.goto("/my/tests");
+  await expect(page.getByText("Yakunlangan").first()).toBeVisible();
+});
+
+test("lecturer: sees the attempt and the violation log; unlocks a locked student", async ({ page }) => {
+  await login(page, "lecturer@demo.legaledu.local");
+  await page.goto("/tests");
+  await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
+  await page.getByRole("link", { name: /^(Results|Natijalar)$/ }).click();
+  await expect(page.getByRole("row", { name: /DEMO-24-0001/ })).toContainText(/Completed|Yakunlagan/);
+  await page.getByRole("link", { name: /^(Violations|Qoidabuzarliklar)$/ }).click();
+  await expect(page.getByText(/Tried to open developer tools|Dasturchi vositalarini ochishga urindi/).first()).toBeVisible();
+
+  await page.goto("/tests");
+  await page.getByRole("link", { name: /Moliya huquqi: 1-mini-test/ }).click();
+  await page.getByRole("link", { name: /^(Results|Natijalar)$/ }).click();
+  const row = page.getByRole("row", { name: /DEMO-23-0012/ });
+  await expect(row).toContainText(/Locked|Bloklangan/);
+  await row.getByRole("button", { name: /Unlock|Blokdan chiqarish/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: /Confirm|Tasdiqlash/ }).click();
+  await expect(page.getByText(/Student unlocked\.|Talaba blokdan chiqarildi\./)).toBeVisible();
+  await expect(row).toContainText(/Not started|Boshlamagan/);
+});
+
+test("demo Google sign-in: unknown emails are refused; first sign-in links a fictional student record", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Google orqali kirish" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Demo simulyatsiya")).toBeVisible();
+  await dialog.getByLabel("Boshqa pochta").fill("someone@example.org");
+  await dialog.getByRole("button", { name: "Davom etish" }).click();
+  await expect(dialog.getByText(/hech bir talaba yozuviga biriktirilmagan/)).toBeVisible();
+  await dialog.getByRole("button", { name: /Bekzod Aliyev/ }).click();
+  await page.waitForURL(/\/my$/);
+  await expect(page.getByText("Bekzod Aliyev").first()).toBeVisible();
+  await page.goto("/my/tests");
+  await expect(page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ })).toBeVisible();
 });

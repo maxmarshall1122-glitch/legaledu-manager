@@ -44,6 +44,39 @@ export type AiSuggestionStatus = (typeof AI_SUGGESTION_STATUSES)[number];
 
 export type AiProviderId = "anthropic" | "gemini";
 
+// ---------- Mini-tests (server-side test engine) ----------
+
+export const TEST_STATUSES = ["draft", "published", "closed", "archived"] as const;
+export type TestStatus = (typeof TEST_STATUSES)[number];
+
+/**
+ * single / multiple / true_false: auto-graded choice questions.
+ * case: a "kazus" (fact pattern) with choice options, auto-graded.
+ * case_open: a kazus answered in writing, graded by the lecturer.
+ */
+export const QUESTION_TYPES = ["single", "multiple", "true_false", "case", "case_open"] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
+
+export const ATTEMPT_STATUSES = ["in_progress", "submitted", "timed_out", "cancelled", "voided"] as const;
+export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number];
+
+export const VIOLATION_KINDS = [
+  "tab_hidden",
+  "window_blur",
+  "fullscreen_exit",
+  "back_navigation",
+  "page_reload",
+  "second_window",
+  "devtools",
+  "screenshot",
+  "print",
+  "other",
+] as const;
+export type ViolationKind = (typeof VIOLATION_KINDS)[number];
+
+/** Seconds allowed per question, by type. */
+export type TimeLimits = Record<QuestionType, number>;
+
 interface Timestamps {
   created_at: string;
   updated_at: string;
@@ -147,6 +180,8 @@ export interface Submission extends Timestamps {
   revision_deadline: string | null;
   follow_up_note: string | null;
   follow_up_due: string | null;
+  /** When the student confirmed the honor pledge ("this is my own work"). Null for staff uploads. */
+  integrity_confirmed_at: string | null;
 }
 
 export interface SubmissionFile {
@@ -158,6 +193,9 @@ export interface SubmissionFile {
   mime_type: string;
   size_bytes: number;
   sha256: string;
+  /** MinHash signature of the extracted text (word 5-shingles), for similarity checks. */
+  fingerprint: number[] | null;
+  word_count: number | null;
   uploaded_by: string | null;
   created_at: string;
 }
@@ -264,6 +302,118 @@ export interface AiReviewResult {
   truncated_at?: number | null;
 }
 
+export interface AcademicTerm extends Timestamps {
+  id: string;
+  name: string;
+  /** YYYY-MM-DD */
+  starts_on: string;
+  ends_on: string;
+}
+
+export interface Test extends Timestamps {
+  id: string;
+  code: string;
+  title: string;
+  subject_id: string;
+  description: string | null;
+  language: Locale;
+  opens_at: string | null;
+  closes_at: string | null;
+  /** Questions drawn at random from each topic (null = all questions of the topic). */
+  per_topic: number | null;
+  /** Raw points are scaled to this maximum (mini-tests: 40). */
+  max_score: number;
+  time_limits: TimeLimits;
+  max_violations: number;
+  /** Render questions through the blurred "lens" canvas. */
+  lens_mode: boolean;
+  require_fullscreen: boolean;
+  /** Show the total score to the student right after finishing. */
+  show_score_immediately: boolean;
+  /** Per-question results and lecturer comments visible to students. */
+  results_released: boolean;
+  status: TestStatus;
+  created_by: string | null;
+}
+
+export interface TestGroup {
+  id: string;
+  test_id: string;
+  group_id: string;
+  created_at: string;
+}
+
+export interface TestQuestion extends Timestamps {
+  id: string;
+  test_id: string;
+  topic: string;
+  type: QuestionType;
+  case_text: string | null;
+  prompt: string;
+  options: string[];
+  /** Indexes into `options`. Never sent to students. */
+  correct: number[];
+  points: number;
+  /** Optional per-question time limit overriding the test's type default. */
+  seconds: number | null;
+  position: number;
+}
+
+export interface TestAttempt extends Timestamps {
+  id: string;
+  test_id: string;
+  student_id: string;
+  attempt_no: number;
+  status: AttemptStatus;
+  started_at: string;
+  deadline_at: string;
+  current_index: number;
+  item_count: number;
+  finished_at: string | null;
+  cancel_reason: string | null;
+  /** Random per-attempt token held only in the browser tab that started it. */
+  client_nonce: string;
+  ip_hash: string | null;
+  user_agent: string | null;
+  raw_score: number | null;
+  raw_total: number | null;
+  score: number | null;
+  needs_manual: boolean;
+}
+
+export interface TestAttemptItem {
+  id: string;
+  attempt_id: string;
+  position: number;
+  question_id: string;
+  /** Display order of options (original indexes). */
+  option_order: number[];
+  max_points: number;
+  seconds: number;
+  opened_at: string | null;
+  deadline_at: string | null;
+  answered_at: string | null;
+  /** Chosen options as original indexes. */
+  response: number[] | null;
+  response_text: string | null;
+  auto_points: number | null;
+  manual_points: number | null;
+  grader_comment: string | null;
+  created_at: string;
+}
+
+export interface TestViolation {
+  id: string;
+  test_id: string;
+  student_id: string;
+  attempt_id: string | null;
+  kind: ViolationKind;
+  details: string | null;
+  /** Set when the lecturer unlocks the student; forgiven violations no longer count. */
+  forgiven: boolean;
+  created_at: string;
+}
+
 export interface TableMap {
   profiles: Profile;
   students: Student;
@@ -283,6 +433,13 @@ export interface TableMap {
   teaching_materials: TeachingMaterial;
   audit_logs: AuditLog;
   ai_suggestions: AiSuggestion;
+  academic_terms: AcademicTerm;
+  tests: Test;
+  test_groups: TestGroup;
+  test_questions: TestQuestion;
+  test_attempts: TestAttempt;
+  test_attempt_items: TestAttemptItem;
+  test_violations: TestViolation;
 }
 
 export type TableName = keyof TableMap;
@@ -307,6 +464,13 @@ export const TABLES: TableName[] = [
   "teaching_materials",
   "audit_logs",
   "ai_suggestions",
+  "academic_terms",
+  "tests",
+  "test_groups",
+  "test_questions",
+  "test_attempts",
+  "test_attempt_items",
+  "test_violations",
 ];
 
 export interface SessionUser {

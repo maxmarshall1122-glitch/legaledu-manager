@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { LOCALE_COOKIE, isLocale } from "@/i18n";
 import { getBackend, resetDemoData } from "@/lib/backend";
-import { getCtx, signIn, signOut } from "@/lib/auth/server";
+import { demoGoogleSignIn, getCtx, signIn, signOut, startGoogleSignIn } from "@/lib/auth/server";
 import { appMode } from "@/lib/config";
 import { isStaff } from "@/lib/services/core";
 import type { ActionResult } from "@/lib/errors";
@@ -19,13 +19,31 @@ export async function signInAction(_prev: unknown, form: FormData): Promise<{ er
   const res = await signIn(email, password);
   if (!res.ok) return { error: res.error };
   // Restore the user's saved language preference.
+  await restoreLocale();
+  redirect(res.role === "student" ? "/my" : "/dashboard");
+}
+
+async function restoreLocale() {
   const ctx = await getCtx();
-  if (ctx) {
-    const profile = await ctx.repo.get("profiles", ctx.user.id);
-    if (profile && isLocale(profile.locale)) {
-      (await cookies()).set(LOCALE_COOKIE, profile.locale, { path: "/", maxAge: YEAR, sameSite: "lax" });
-    }
+  if (!ctx) return;
+  const profile = await ctx.repo.get("profiles", ctx.user.id);
+  if (profile && isLocale(profile.locale)) {
+    (await cookies()).set(LOCALE_COOKIE, profile.locale, { path: "/", maxAge: YEAR, sameSite: "lax" });
   }
+}
+
+/** Real Google sign-in (production): sends the browser to Google's account chooser. */
+export async function googleSignInAction(): Promise<{ error?: string }> {
+  const res = await startGoogleSignIn();
+  if (!res.ok) return { error: res.error };
+  redirect(res.url);
+}
+
+/** Demo mode only: simulated Google sign-in (clearly labelled in the UI; nothing is sent to Google). */
+export async function demoGoogleSignInAction(email: string): Promise<{ error?: string }> {
+  const res = await demoGoogleSignIn(typeof email === "string" ? email : "");
+  if (!res.ok) return { error: res.error };
+  await restoreLocale();
   redirect(res.role === "student" ? "/my" : "/dashboard");
 }
 

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { newId } from "@/lib/ids";
 import { AppError, invalid, notFound } from "@/lib/errors";
 import { extractText } from "@/lib/files/extract";
+import { computeFingerprint } from "@/lib/integrity/similarity";
 import { validateUpload, type AllowedExt } from "@/lib/files/validate";
 import { rateLimit } from "@/lib/rate-limit";
 import type { Submission, SubmissionFile, SubmissionStatus } from "@/lib/types";
@@ -124,7 +125,14 @@ export async function getSubmissionDetail(ctx: Ctx, id: string) {
  */
 export async function uploadSubmission(
   ctx: Ctx,
-  input: { assignment_id: string; student_id?: string | null; comment?: string | null; files: UploadFile[] },
+  input: {
+    assignment_id: string;
+    student_id?: string | null;
+    comment?: string | null;
+    files: UploadFile[];
+    /** Students must confirm the honor pledge; staff uploads on a student's behalf do not. */
+    integrity_confirmed?: boolean;
+  },
   limits: UploadLimits,
 ): Promise<Submission> {
   const staff = isStaff(ctx.user);
@@ -142,6 +150,9 @@ export async function uploadSubmission(
   if (assignment.status === "archived" || (!staff && assignment.status !== "published")) {
     throw invalid("submissions.notAccepting");
   }
+  if (!staff && !input.integrity_confirmed) {
+    throw invalid("submissions.pledgeRequired", { integrity_confirmed: "submissions.pledgeRequired" });
+  }
 
   const existing = (await ctx.repo.list("submissions", { eq: { assignment_id: assignment.id, student_id: studentId } }))[0] ?? null;
   if (!staff && existing && ["under_review", "graded", "completed"].includes(existing.status)) {
@@ -152,12 +163,15 @@ export async function uploadSubmission(
   if (input.files.length > limits.maxFilesPerSubmission) {
     throw invalid(`validation.tooManyFiles|${JSON.stringify({ n: limits.maxFilesPerSubmission })}`);
   }
-  const checked: { file: UploadFile; ext: AllowedExt; mime: string; safeName: string }[] = [];
+  const checked: { file: UploadFile; ext: AllowedExt; mime: string; safeName: string; fingerprint: ReturnType<typeof computeFingerprint> }[] = [];
   for (const f of input.files) {
     const res = await validateUpload(f.name, f.type, f.bytes, limits.maxFileBytes);
     if (!res.ok) throw invalid(res.error, { files: res.error });
-    checked.push({ file: f, ext: res.ext, mime: res.mime, safeName: res.safeName });
+    // Text fingerprint for the similarity check; unreadable files simply get none.
+    const fingerprint = await extractText(res.ext, f.bytes).then(computeFingerprint, () => null);
+    checked.push({ file: f, ext: res.ext, mime: res.mime, safeName: res.safeName, fingerprint });
   }
+  const pledgeAt = staff ? null : new Date().toISOString();
   const comment = input.comment?.trim().slice(0, 2000) || null;
 
   const submissionId = existing?.id ?? newId();
@@ -183,6 +197,7 @@ export async function uploadSubmission(
         submitted_at: now.toISOString(),
         is_late: isLate,
         student_comment: comment,
+        integrity_confirmed_at: pledgeAt,
       });
     } else {
       submission = await ctx.repo.insert("submissions", {
@@ -198,6 +213,7 @@ export async function uploadSubmission(
         revision_deadline: null,
         follow_up_note: null,
         follow_up_due: null,
+        integrity_confirmed_at: pledgeAt,
       });
     }
     for (const s of stored) {
@@ -209,6 +225,8 @@ export async function uploadSubmission(
         mime_type: s.c.mime,
         size_bytes: s.c.file.bytes.byteLength,
         sha256: s.sha256,
+        fingerprint: s.c.fingerprint?.signature ?? null,
+        word_count: s.c.fingerprint?.words ?? null,
         uploaded_by: ctx.user.id,
       });
     }

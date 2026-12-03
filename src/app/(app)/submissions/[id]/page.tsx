@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, Trash2 } from "lucide-react";
+import { ClipboardCheck, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteSubmissionAction } from "@/app/actions/work";
 import { ConfirmButton } from "@/components/client-ui";
 import { FileList } from "@/components/file-list";
@@ -7,6 +7,7 @@ import { Badge, Card, CardBody, CardHeader, DescriptionList, LinkButton, PageHea
 import { requirePageCtx } from "@/lib/auth/server";
 import { formatDate, formatNumber } from "@/lib/format";
 import { subjectName } from "@/lib/services/core";
+import { getSubmissionSimilarity } from "@/lib/services/integrity";
 import { getSubmissionDetail } from "@/lib/services/submissions";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
@@ -20,6 +21,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
   const L = ctx.locale;
   const { id } = await params;
   const d = await orNotFound(getSubmissionDetail(ctx, id));
+  const sim = await getSubmissionSimilarity(ctx, id);
   const s = d.submission;
   const who = (pid: string | null) => (pid ? d.profiles.get(pid)?.full_name ?? t("common.missing") : t("common.missing"));
   return (
@@ -156,6 +158,41 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
           </Card>
         </div>
         <div className="space-y-6">
+          <Card>
+            <CardHeader title={t("integrity.panelTitle")} description={t("integrity.indicatorOnly")} />
+            <CardBody className="space-y-3 text-sm">
+              <p className="flex items-center gap-2">
+                <ShieldCheck className={sim.pledgeAt ? "h-4 w-4 text-success" : "h-4 w-4 text-muted"} aria-hidden="true" />
+                {sim.pledgeAt ? t("integrity.pledgeGiven", { date: formatDate(sim.pledgeAt, L, true) }) : t("integrity.noPledge")}
+              </p>
+              {!sim.analysed ? (
+                <p className="text-muted">{t("integrity.notAnalysable")}</p>
+              ) : sim.matches.length === 0 ? (
+                <p className="text-muted">{t("integrity.noMatches")}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {sim.matches.map((m) => (
+                    <li key={m.other.submission.id} className="rounded-md border border-border p-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Link href={`/submissions/${m.other.submission.id}`} className="font-medium text-primary hover:underline">
+                          {m.other.student?.student_code ?? m.other.submission.code}
+                        </Link>
+                        <Badge tone={m.identical || m.similarity >= 0.8 ? "danger" : "warning"}>
+                          {m.identical ? t("integrity.identical") : `${Math.round(m.similarity * 100)}%`}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-muted">
+                        {m.mine.file.original_name} ↔ {m.other.file.original_name}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href={`/integrity?assignment=${s.assignment_id}`} className="inline-block text-xs text-primary hover:underline">
+                {t("integrity.openReport")}
+              </Link>
+            </CardBody>
+          </Card>
           <Card>
             <CardHeader title={t("submissions.status")} />
             <CardBody>

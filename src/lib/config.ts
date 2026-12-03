@@ -1,4 +1,5 @@
 import "server-only";
+import { parseDomainList } from "@/lib/auth/domains";
 import { supabaseEnv } from "@/lib/env";
 
 /**
@@ -54,4 +55,21 @@ export function dataRetentionDays(): number | null {
   if (!raw) return null;
   const n = Number.parseInt(raw, 10);
   return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * Sign-in methods.
+ *  - Google: real Google OAuth through Supabase when AUTH_GOOGLE_ENABLED=true
+ *    (the provider must also be enabled in Supabase → Authentication → Providers).
+ *    In demo mode a clearly labelled simulation is shown instead (no data goes to Google).
+ *  - Password sign-in can be switched off with AUTH_PASSWORD_LOGIN=false, but only
+ *    while Google sign-in is available (otherwise nobody could sign in).
+ *  - ALLOWED_EMAIL_DOMAINS limits which Google accounts students may use.
+ */
+export function authConfig() {
+  const demo = appMode() === "demo";
+  const flag = (process.env.AUTH_GOOGLE_ENABLED ?? "").trim().toLowerCase();
+  const google = demo ? flag !== "false" : flag === "true";
+  const password = !google || (process.env.AUTH_PASSWORD_LOGIN ?? "").trim().toLowerCase() !== "false";
+  return { google, googleSimulated: demo && google, password, allowedDomains: parseDomainList(process.env.ALLOWED_EMAIL_DOMAINS) };
 }

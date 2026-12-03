@@ -19,7 +19,8 @@ let seed: Snapshot;
 const LOAD_ORDER: TableName[] = [
   "groups", "students", "group_memberships", "subjects", "subject_groups", "assignments", "assignment_groups",
   "rubric_criteria", "submissions", "submission_files", "ai_suggestions", "reviews", "rubric_scores", "feedback",
-  "grade_history", "teaching_materials", "audit_logs",
+  "grade_history", "teaching_materials", "academic_terms", "tests", "test_groups", "test_questions", "test_attempts",
+  "test_attempt_items", "test_violations", "audit_logs",
 ];
 
 async function insertRows(table: TableName, rows: Record<string, unknown>[]) {
@@ -196,6 +197,80 @@ describe.runIf(Boolean(process.env.TEST_DATABASE_URL) || fs.existsSync("/usr/lib
     ).rejects.toThrow(/row-level security/);
     const all = await as(DEMO_IDS.lecturer, () => q("select name from storage.objects"));
     expect(all.length).toBe(seed.submission_files.length);
+  });
+
+  it("mini-tests: students never read questions, answer keys, attempts or violation logs directly", async () => {
+    const cyber = seed.tests.find((t) => t.title.startsWith("Kiberhuquq"))!;
+    const visible = await as(DEMO_IDS.student1, () => q("select id from public.tests"));
+    expect(visible.map((r) => r.id)).toEqual([cyber.id]); // only the published test of their own group
+    for (const t of ["test_questions", "test_attempts", "test_attempt_items", "test_violations"]) {
+      expect(await as(DEMO_IDS.student1, () => q(`select * from public.${t}`)), t).toHaveLength(0);
+    }
+    await expect(
+      as(DEMO_IDS.student1, () =>
+        q("insert into public.test_attempts (test_id, student_id, attempt_no, started_at, deadline_at, item_count, client_nonce) values ($1, $2, 1, now(), now() + interval '1 hour', 1, repeat('x', 32))", [cyber.id, student1Id()]),
+      ),
+    ).rejects.toThrow(/row-level security/);
+    const all = await as(DEMO_IDS.lecturer, () => q("select id from public.test_questions"));
+    expect(all.length).toBe(seed.test_questions.length);
+  });
+
+  it("mini-tests: violation logs cannot be deleted; deleting a whole test cascades, a used question cannot be deleted alone", async () => {
+    const fin = seed.tests.find((t) => t.title.startsWith("Moliya huquqi"))!;
+    await expect(as(DEMO_IDS.lecturer, () => q("delete from public.test_violations"))).rejects.toThrow(/permission denied/);
+    const used = seed.test_attempt_items.find((i) => seed.test_attempts.some((a) => a.id === i.attempt_id && a.test_id === fin.id))!;
+    // The constraint is checked at commit; `set constraints all immediate` runs that check now.
+    await expect(
+      as(DEMO_IDS.lecturer, async () => {
+        await q("delete from public.test_questions where id = $1", [used.question_id]);
+        return q("set constraints all immediate");
+      }),
+    ).rejects.toThrow(/foreign key/);
+    const left = await as(DEMO_IDS.lecturer, async () => {
+      await q("delete from public.tests where id = $1", [fin.id]);
+      await q("set constraints all immediate");
+      return q(
+        `select (select count(*)::int from public.test_violations where test_id = $1) v,
+                (select count(*)::int from public.test_attempts where test_id = $1) a,
+                (select count(*)::int from public.test_questions where test_id = $1) qs`,
+        [fin.id],
+      );
+    });
+    expect(left[0]).toEqual({ v: 0, a: 0, qs: 0 });
+    expect(seed.test_violations.some((v) => v.test_id === fin.id)).toBe(true);
+  });
+
+  it("Google sign-in linking: only a verified email links a student account to the matching student record", async () => {
+    const bekzod = seed.students.find((s) => s.student_code === "DEMO-24-0002")!;
+    const laziz = seed.students.find((s) => s.student_code === "DEMO-24-0007")!;
+    expect(bekzod.profile_id).toBeNull();
+    const uid = "00000000-0000-4000-8000-00000000a001";
+    const staffUid = "00000000-0000-4000-8000-00000000a002";
+    await db.query("begin");
+    try {
+      await db.query("insert into auth.users (id, email) values ($1, $2)", [uid, bekzod.email!.toUpperCase()]);
+      await db.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [staffUid, laziz.email]);
+      await db.query("update public.profiles set role = 'lecturer' where id = $1", [staffUid]);
+      const link = async (who: string) => {
+        await db.query("set local role authenticated");
+        await db.query("select set_config('request.jwt.claim.sub', $1, true)", [who]);
+        const [{ id }] = (await db.query("select public.link_my_student() as id")).rows;
+        await db.query("reset role");
+        return id as string | null;
+      };
+      expect(await link(uid)).toBeNull(); // email not verified yet
+      await db.query("update auth.users set email_confirmed_at = now() where id = $1", [uid]);
+      expect(await link(uid)).toBe(bekzod.id); // verified: linked (case-insensitive match)
+      expect(await link(uid)).toBe(bekzod.id); // idempotent
+      expect(await link(staffUid)).toBeNull(); // staff accounts are never linked to student records
+      const rows = (await db.query("select id, profile_id from public.students where id in ($1, $2)", [bekzod.id, laziz.id])).rows;
+      expect(rows.find((r) => r.id === bekzod.id).profile_id).toBe(uid);
+      expect(rows.find((r) => r.id === laziz.id).profile_id).toBeNull();
+      const audit = (await db.query("select count(*)::int n from public.audit_logs where action = 'student.link_account' and actor_id = $1", [uid])).rows[0];
+      expect(audit.n).toBe(1);
+    } finally {
+      await db.query("rollback");
+    }
   });
 
   it("deleting a student cascades to their submissions, reviews and grade history", async () => {

@@ -45,6 +45,18 @@ export const FOREIGN_KEYS: ForeignKey[] = [
   { table: "ai_suggestions", column: "submission_id", references: "submissions", onDelete: "cascade" },
   { table: "ai_suggestions", column: "requested_by", references: "profiles", onDelete: "set null" },
   { table: "ai_suggestions", column: "decided_by", references: "profiles", onDelete: "set null" },
+  { table: "tests", column: "subject_id", references: "subjects", onDelete: "restrict" },
+  { table: "tests", column: "created_by", references: "profiles", onDelete: "set null" },
+  { table: "test_groups", column: "test_id", references: "tests", onDelete: "cascade" },
+  { table: "test_groups", column: "group_id", references: "groups", onDelete: "cascade" },
+  { table: "test_questions", column: "test_id", references: "tests", onDelete: "cascade" },
+  { table: "test_attempts", column: "test_id", references: "tests", onDelete: "cascade" },
+  { table: "test_attempts", column: "student_id", references: "students", onDelete: "cascade" },
+  { table: "test_attempt_items", column: "attempt_id", references: "test_attempts", onDelete: "cascade" },
+  { table: "test_attempt_items", column: "question_id", references: "test_questions", onDelete: "restrict" },
+  { table: "test_violations", column: "test_id", references: "tests", onDelete: "cascade" },
+  { table: "test_violations", column: "student_id", references: "students", onDelete: "cascade" },
+  { table: "test_violations", column: "attempt_id", references: "test_attempts", onDelete: "set null" },
 ];
 
 /** Unique constraints (column sets). Single-column primary key `id` is implicit. */
@@ -60,6 +72,9 @@ export const UNIQUE_KEYS: Partial<Record<TableName, string[][]>> = {
   rubric_scores: [["review_id", "criterion_id"]],
   submission_files: [["storage_key"]],
   feedback: [["review_id"]],
+  tests: [["code"]],
+  test_groups: [["test_id", "group_id"]],
+  test_attempt_items: [["attempt_id", "position"]],
 };
 
 /** Tables that carry an updated_at column. */
@@ -74,4 +89,8 @@ export const HAS_UPDATED_AT = new Set<TableName>([
   "reviews",
   "feedback",
   "teaching_materials",
+  "academic_terms",
+  "tests",
+  "test_questions",
+  "test_attempts",
 ]);

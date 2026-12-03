@@ -6,7 +6,8 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
 
 - **Supabase**: no project credentials were available. The SQL migrations,
   RLS and storage policies were run against PostgreSQL 16 with stand-ins for
-  Supabase's `auth`/`storage` schemas (15 automated tests). The
+  Supabase's `auth`/`storage` schemas (18 automated tests, including mini-test
+  RLS, cascades and Google account linking). The
   `SupabaseRepo`, `SupabaseFileStorage`, Supabase sign-in flow, session
   refresh in `proxy.ts` and `scripts/seed-supabase.ts` compile and follow the
   documented supabase-js / @supabase/ssr APIs, but have **not** been run
@@ -17,7 +18,31 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
   `GEMINI_MODEL` defaults to `gemini-2.5-pro`; set it to a model your account
   offers.
 
+- **Google sign-in**: no Google OAuth client or Supabase project was
+  available, so the real Google flow (`/auth/callback`, PKCE code exchange) has
+  **not** been run end to end. The rules applied after sign-in were tested:
+  domain allow-list (unit tests), `link_my_student()` (PostgreSQL tests) and
+  first-sign-in linking (in the demo simulation, e2e). Try it on a staging
+  project first.
+
 ## Functional limitations
+
+- **Anti-cheating has limits** (see [MINI-TESTS.md](MINI-TESTS.md#honest-limits)):
+  - The server-side rules cannot be bypassed: no answer keys in the browser,
+    random draw, server timing, forward-only, one tab per attempt and locking.
+  - Browser-side detection (tab switching, fullscreen, shortcut keys) is best
+    effort.
+  - A browser cannot detect a second device, paper notes or another person.
+    Supervise high-stakes tests.
+  - iOS has no fullscreen API for web pages.
+- **Similarity indicators** compare extracted text (MinHash over 5-word
+  shingles) within an assignment, plus byte-identical files across
+  assignments. They do not search the internet. Scanned PDFs without a text
+  layer cannot be compared. A high value is a reason to read both works, not
+  a plagiarism finding.
+- **Mini-test timing** depends on the server clock; question deadlines allow 3
+  seconds for network delay. Written kazus answers count only after the
+  lecturer grades them.
 
 - **No email or external notifications.** Publishing an assignment makes it
   visible in the student portal only; nothing is emailed.
@@ -38,7 +63,10 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
 - **Demo mode** stores data in a JSON file without cross-process locking. On
   serverless hosts (Vercel) each instance keeps its own copy: seed data is
   identical everywhere, but edits may not be visible on another instance and
-  reset on redeploy. Use a single-instance host (e.g. Render) for a steadier demo.
+  reset on redeploy. This includes mini-test attempts: an attempt started on one
+  instance is not visible on another, so on Vercel a demo test can stop with an
+  error if a later request is served by a different instance.
+  Use a single-instance host (e.g. Render) for a steadier demo.
 - **Accessibility**: semantic structure, labels, focus states, keyboard
   dialogs (Radix), chart data tables and contrast-checked chart colors are in
   place; no formal WCAG audit or screen-reader testing was performed.

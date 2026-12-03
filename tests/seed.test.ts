@@ -33,9 +33,13 @@ describe("fictional demo seed", () => {
     const day = new Date();
     day.setUTCHours(9, 0, 0, 0);
     const [a, b] = [await buildDemoSeed(day), await buildDemoSeed(day)];
-    for (const t of ["students", "assignments", "submissions", "submission_files", "reviews"] as const) {
+    for (const t of ["students", "assignments", "submissions", "submission_files", "reviews", "tests", "test_questions", "test_attempts", "test_attempt_items"] as const) {
       expect(a.snapshot[t].map((r) => r.id)).toEqual(b.snapshot[t].map((r) => r.id));
     }
+    // mini-test draws and option orders are seeded too, so every instance shows the same results
+    const draw = (s: typeof a) => s.snapshot.test_attempt_items.map((i) => [i.question_id, i.option_order.join(""), i.response?.join("") ?? ""].join("|"));
+    expect(draw(a)).toEqual(draw(b));
+    expect(a.snapshot.test_attempts.map((x) => x.score)).toEqual(b.snapshot.test_attempts.map((x) => x.score));
     expect([...a.files.keys()]).toEqual([...b.files.keys()]);
     // normal (non-seed) IDs stay random
     expect(newId()).not.toBe(newId());

@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { FileRepo } from "@/lib/db/file-repo";
 import { SupabaseRepo } from "@/lib/db/supabase-repo";
@@ -21,7 +22,7 @@ interface DemoBackend {
   secret: string;
 }
 
-const g = globalThis as unknown as { __legaleduDemo?: Promise<DemoBackend> };
+const g = globalThis as unknown as { __legaleduDemo?: Promise<DemoBackend>; __legaleduSys?: { key: string; repo: Repo } };
 
 function demoDir(): string {
   // Runtime-only location for demo data; excluded from build output tracing.
@@ -122,4 +123,28 @@ export async function getBackend(): Promise<{ repo: Repo; storage: FileStorage }
   }
   const client = await supabaseServerClient();
   return { repo: new SupabaseRepo(client), storage: new SupabaseFileStorage(client) };
+}
+
+/**
+ * Privileged repository used ONLY by the mini-test engine (src/lib/tests/engine.ts),
+ * after it has authorized the signed-in student. In production it uses the
+ * service-role key, which bypasses row-level security, so students never need
+ * read access to questions, answer keys or other students' attempts. The key is
+ * read on the server only and never sent to the browser.
+ * Returns null in Supabase mode when SUPABASE_SERVICE_ROLE_KEY is not set.
+ */
+export async function getSystemRepo(): Promise<Repo | null> {
+  if (configProblem()) throw new Error("Supabase configuration is invalid");
+  if (appMode() === "demo") return (await getDemoBackend()).repo;
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+  if (!key) return null;
+  if (g.__legaleduSys?.key !== key) {
+    const client = createClient(supabaseEnv().url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    g.__legaleduSys = { key, repo: new SupabaseRepo(client) };
+  }
+  return g.__legaleduSys.repo;
+}
+
+export function testsConfigured(): boolean {
+  return appMode() === "demo" || Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim());
 }

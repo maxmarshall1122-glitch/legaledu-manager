@@ -6,9 +6,11 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
+  ClipboardList,
   FileStack,
   FolderOpen,
   GraduationCap,
+  HelpCircle,
   LayoutDashboard,
   Library,
   LogOut,
@@ -18,6 +20,7 @@ import {
   Scale,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   Users,
   X,
@@ -42,6 +45,9 @@ const ICONS = {
   settings: Settings,
   my: FolderOpen,
   feedback: ClipboardCheck,
+  tests: ClipboardList,
+  integrity: ShieldCheck,
+  guide: HelpCircle,
 } as const;
 
 export interface NavItem {

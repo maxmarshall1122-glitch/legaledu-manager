@@ -44,7 +44,12 @@ Node ≥ 20.9). It runs on Vercel, a container platform, or a VM behind a revers
    - `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` — optional.
    - `MAX_UPLOAD_MB`, `MAX_FILES_PER_SUBMISSION` — set **before `npm run build`**,
      because the server-action body limit is derived from them at build time.
-   - Do **not** set `SUPABASE_SERVICE_ROLE_KEY` on the web host; the app does not need it.
+   - `SUPABASE_SERVICE_ROLE_KEY`: needed **only for mini-tests**. It is used
+     server-side inside the test engine after the student has been authorized.
+     It must never be exposed: no `NEXT_PUBLIC_` prefix, never committed. Without
+     it, everything else works and the Tests pages say that mini-tests are not configured.
+   - Google sign-in: `AUTH_GOOGLE_ENABLED=true`, `SITE_URL`, optional
+     `ALLOWED_EMAIL_DOMAINS` and `AUTH_PASSWORD_LOGIN=false` (see [GOOGLE-SIGN-IN.md](GOOGLE-SIGN-IN.md)).
 3. **HTTPS only.** Session cookies are `Secure` in production.
 4. **Never run production in demo mode.** Without Supabase variables the app
    uses local fictional data; the yellow banner makes this obvious. Demo data

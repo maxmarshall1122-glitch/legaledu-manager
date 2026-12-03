@@ -15,6 +15,7 @@ import type { TableName } from "../src/lib/types";
 const LOAD_ORDER: TableName[] = [
   "groups", "students", "group_memberships", "subject_groups", "assignments", "assignment_groups", "rubric_criteria",
   "submissions", "submission_files", "ai_suggestions", "reviews", "rubric_scores", "feedback", "grade_history", "teaching_materials",
+  "academic_terms", "tests", "test_groups", "test_questions", "test_attempts", "test_attempt_items", "test_violations",
 ];
 
 async function main() {
@@ -31,13 +32,15 @@ async function main() {
   const { snapshot, files } = await buildDemoSeed();
   let json = JSON.stringify(snapshot);
 
-  // 1) Fictional auth accounts → remap their fixed demo IDs to the real auth IDs.
-  for (const acc of DEMO_ACCOUNTS) {
-    const { data, error } = await admin.auth.admin.createUser({ email: acc.email, password, email_confirm: true, user_metadata: { full_name: acc.full_name } });
-    if (error || !data.user) throw new Error(`createUser ${acc.email}: ${error?.message}`);
-    json = json.split(acc.id).join(data.user.id);
-    const { error: pe } = await admin.from("profiles").update({ role: acc.role, full_name: acc.full_name, locale: "uz" }).eq("id", data.user.id);
-    if (pe) throw new Error(`profile ${acc.email}: ${pe.message}`);
+  // 1) Fictional auth accounts → remap their seed IDs to the real auth IDs. These are the demo
+  //    accounts plus the fictional students who "sat" the seeded mini-tests online.
+  for (const p of snapshot.profiles) {
+    if (!p.email) throw new Error(`Seed profile ${p.id} has no email`);
+    const { data, error } = await admin.auth.admin.createUser({ email: p.email, password, email_confirm: true, user_metadata: { full_name: p.full_name } });
+    if (error || !data.user) throw new Error(`createUser ${p.email}: ${error?.message}`);
+    json = json.split(p.id).join(data.user.id);
+    const { error: pe } = await admin.from("profiles").update({ role: p.role, full_name: p.full_name, locale: p.locale }).eq("id", data.user.id);
+    if (pe) throw new Error(`profile ${p.email}: ${pe.message}`);
   }
   // 2) Reuse the six predefined subjects created by the migration (match by code).
   const { data: subjects, error: se } = await admin.from("subjects").select("id, code");
@@ -66,7 +69,7 @@ async function main() {
     if (error) throw new Error(`upload ${k}: ${error.message}`);
   }
   console.log(`✓ files: ${files.size}`);
-  console.log(`\nFictional accounts: ${DEMO_ACCOUNTS.map((a) => a.email).join(", ")}`);
+  console.log(`\nFictional accounts: ${DEMO_ACCOUNTS.map((a) => a.email).join(", ")} (+${snapshot.profiles.length - DEMO_ACCOUNTS.length} fictional student accounts)`);
   if (!process.env.DEMO_PASSWORD) console.log(`Generated password (shown once): ${password}`);
 }
 

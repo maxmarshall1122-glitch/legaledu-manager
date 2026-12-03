@@ -107,3 +107,13 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mini-test runner: nothing of a running test is printable. */
+@media print {
+  body:has(.test-runner) * {
+    visibility: hidden !important;
+  }
+  .test-runner {
+    display: none !important;
+  }
+}
