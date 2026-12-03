@@ -265,6 +265,18 @@ describe("3-week mini-test plan", () => {
     expect(ws.map((w) => w.state)).toEqual(["past", "current", "future", "future", "future", "future"]);
   });
 
+  it("adds a remainder of less than a week to the last window", () => {
+    const days = (w: { start: Date; end: Date }) => (w.end.getTime() - w.start.getTime()) / 86_400_000;
+    // 106 days = 5 × 21 + 1: the single leftover day joins window 5 (22 days)
+    const short = termWindows({ starts_on: "2030-02-04", ends_on: "2030-05-20" }, new Date("2030-02-05T08:00:00Z"));
+    expect(short.map(days)).toEqual([21, 21, 21, 21, 22]);
+    // 112 days = 5 × 21 + 7: a full week left is a window of its own
+    const week = termWindows({ starts_on: "2030-02-04", ends_on: "2030-05-26" }, new Date("2030-02-05T08:00:00Z"));
+    expect(week.map(days)).toEqual([21, 21, 21, 21, 21, 7]);
+    // a term shorter than a week is still one window
+    expect(termWindows({ starts_on: "2030-02-04", ends_on: "2030-02-06" }, new Date("2030-02-05T08:00:00Z")).map(days)).toEqual([3]);
+  });
+
   it("classifies windows as done / planned / missing / due / upcoming", () => {
     const ws = termWindows(term, new Date("2030-03-02T08:00:00Z"));
     const cells = classifyWindows(ws, [
@@ -314,6 +326,13 @@ describe("fictional demo seed: mini-tests", () => {
     expect(row("DEMO-23-0012")).toMatchObject({ state: "locked", violations: 3, attempts: 3 });
     expect(row("DEMO-23-0010").score).toBeGreaterThan(row("DEMO-23-0011").score!);
     expect(r.stats).toMatchObject({ expected: 3, completed: 2, locked: 1, needsManual: 0 });
+    // the violations log shows when each event happened during the test, not when the demo was built
+    const log = await w.repo.list("test_violations", { eq: { test_id: fin.id } });
+    expect(log.length).toBe(4);
+    for (const v of log) {
+      expect(new Date(v.created_at).getTime()).toBeGreaterThanOrEqual(new Date(fin.opens_at!).getTime());
+      expect(new Date(v.created_at).getTime()).toBeLessThan(new Date(fin.closes_at!).getTime());
+    }
   });
 
   it("lets the demo student take the open Cyber law test end to end (with both kazus types)", async () => {

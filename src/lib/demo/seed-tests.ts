@@ -221,8 +221,6 @@ export async function seedMiniTests(o: {
       const m = move(q);
       if (typeof m === "object" && "violation" in m) {
         await reportViolation(sctx, deps, started.attemptId, started.nonce, m.violation, null);
-        // Rows get the real clock; show the simulated time in the violations log.
-        for (const v of await repo.list("test_violations", { eq: { attempt_id: started.attemptId } })) await repo.update("test_violations", v.id, { created_at: clock.toISOString() });
         return started.attemptId;
       }
       let answer: { choices?: number[]; text?: string };

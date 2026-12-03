@@ -27,6 +27,11 @@ export function appMode(): AppMode {
   return supabaseConfigured() ? "supabase" : "demo";
 }
 
+/** Mini-tests need the service-role key on Supabase (the engine works on the server after authorizing the student). */
+export function testsConfigured(): boolean {
+  return appMode() === "demo" || Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim());
+}
+
 export function uploadLimits() {
   return {
     maxFileBytes: int("MAX_UPLOAD_MB", 20, 1, 50) * 1024 * 1024,

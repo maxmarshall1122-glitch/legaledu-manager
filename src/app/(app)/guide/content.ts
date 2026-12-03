@@ -62,7 +62,7 @@ const uz: GuideSection[] = [
     audience: "staff",
     title: "Har 3 haftalik reja",
     points: [
-      "«Mini-testlar → 3 haftalik reja» sahifasida semestr sanalarini kiriting. Semestr 21 kunlik oynalarga boʻlinadi.",
+      "«Mini-testlar → 3 haftalik reja» sahifasida semestr sanalarini kiriting. Semestr 21 kunlik oynalarga boʻlinadi; oxirida 7 kundan kam qolsa, ular oxirgi oynaga qoʻshiladi.",
       "Jadvalda har bir fan–guruh juftligi uchun holat koʻrinadi: oʻtkazildi, rejalashtirilgan (qoralama), shu oyna (hali yoʻq), oʻtkazib yuborilgan, keyingi.",
       "«Qoralamalar yaratish» tugmasi testi yoʻq har bir joriy va kelgusi oyna uchun 40 ballik qoralama test yaratadi (oynaning 3-haftasi, soat 09:00). Savollarni qoʻshib, «Eʼlon qilish»ni bosing.",
       "Dashboard va «Mini-testlar» sahifasida rejadan orqada qolish haqida ogohlantirish chiqadi.",
@@ -156,7 +156,7 @@ const en: GuideSection[] = [
     audience: "staff",
     title: "Every-3-weeks plan",
     points: [
-      "Enter the term dates on Mini-tests → 3-week plan. The term is split into 21-day windows.",
+      "Enter the term dates on Mini-tests → 3-week plan. The term is split into 21-day windows; fewer than 7 days left at the end are added to the last window.",
       "The grid shows each subject–group pair: done, planned (draft), due in the current window, missed, upcoming.",
       "\"Create drafts\" adds a 40-point draft test for every current and future window without one (third week of the window, 09:00). Add questions and publish.",
       "The dashboard and the Mini-tests page warn when the plan falls behind.",

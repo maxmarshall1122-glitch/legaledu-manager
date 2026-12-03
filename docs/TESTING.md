@@ -6,7 +6,7 @@ Last full run on 2026-12-03 (Next.js 16.4.6) in the build environment (Node 22, 
 |---|---|---|
 | Type checking | `npm run typecheck` | ✅ 0 errors |
 | Lint (eslint-config-next 16) | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 121 passed, 0 failed (13 files) |
+| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 122 passed, 0 failed (13 files) |
 | Production build | `npm run build` | ✅ succeeded, 0 warnings |
 | Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 10 passed, 0 failed |
 
@@ -137,6 +137,7 @@ Not tested here (no credentials available): live Supabase project, the real Goog
 - ✅ mini-test engine: integrity rules > written kazus answers wait for the lecturer, then the score is recomputed
 - ✅ mini-test engine: integrity rules > finishing early leaves unopened questions unanswered
 - ✅ 3-week mini-test plan > splits the term into 21-day windows
+- ✅ 3-week mini-test plan > adds a remainder of less than a week to the last window
 - ✅ 3-week mini-test plan > classifies windows as done / planned / missing / due / upcoming
 - ✅ 3-week mini-test plan > plans draft 40-point tests for uncovered windows and reports gaps
 - ✅ fictional demo seed: mini-tests > contains a finished test with results, a locked student and graded written cases

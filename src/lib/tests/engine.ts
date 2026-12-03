@@ -610,7 +610,8 @@ async function cancelWithViolation(
   now: Date,
 ): Promise<ViolationOutcome> {
   await d.sys.update("test_attempts", attempt.id, { status: "cancelled", cancel_reason: kind, finished_at: iso(now) });
-  await d.sys.insert("test_violations", { test_id: test.id, student_id: studentId, attempt_id: attempt.id, kind, details, forgiven: false });
+  // Stamped with the engine's clock, like the attempt it cancels.
+  await d.sys.insert("test_violations", { test_id: test.id, student_id: studentId, attempt_id: attempt.id, kind, details, forgiven: false, created_at: iso(now) });
   const count = (await violationCount(d, test.id, studentId)).count;
   const locked = count >= test.max_violations;
   await sysAudit(d, ctx.user.id, "test.violation", test.id, { attempt_id: attempt.id, kind, count, locked });

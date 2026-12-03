@@ -5,7 +5,7 @@ import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, 
 import { providerStatus } from "@/lib/ai/providers";
 import { requirePageCtx } from "@/lib/auth/server";
 import { appMode, authConfig, dataRetentionDays, uploadLimits } from "@/lib/config";
-import { testsConfigured } from "@/lib/backend";
+import { testsConfigured } from "@/lib/config";
 import { ALLOWED_EXTENSIONS } from "@/lib/files/validate";
 import { formatDate } from "@/lib/format";
 import { isStaff } from "@/lib/services/core";

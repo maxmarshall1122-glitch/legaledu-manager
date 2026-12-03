@@ -1,6 +1,6 @@
 import { Alert, PageHeader } from "@/components/ui";
 import { requirePageCtx } from "@/lib/auth/server";
-import { testsConfigured } from "@/lib/backend";
+import { testsConfigured } from "@/lib/config";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
 import { TestRunner } from "./runner";

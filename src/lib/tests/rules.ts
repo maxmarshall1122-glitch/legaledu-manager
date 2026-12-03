@@ -4,6 +4,8 @@ import type { QuestionType, TimeLimits } from "@/lib/types";
 export const MINI_TEST_MAX_SCORE = 40;
 /** At least one mini-test per subject and group in every 3-week window. */
 export const MINI_TEST_INTERVAL_DAYS = 21;
+/** A remainder shorter than this at the end of the term joins the last window instead of becoming a window of its own. */
+export const MIN_LAST_WINDOW_DAYS = 7;
 
 /** Seconds per question by type (same defaults as the original HTML test). */
 export const DEFAULT_TIME_LIMITS: TimeLimits = {

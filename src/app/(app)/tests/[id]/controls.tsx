@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Eye, EyeOff, FileUp, Lock, Pencil, Plus, RotateCcw, Send, Square, Trash2, Unlock } from "lucide-react";
+import { Copy, Eye, EyeOff, FileUp, Pencil, Plus, RotateCcw, Send, ShieldCheck, Square, Trash2, Unlock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   deleteQuestionAction,
   deleteTestAction,
   duplicateTestAction,
+  forgiveViolationsAction,
   importQuestionsAction,
   saveQuestionAction,
   setResultsReleasedAction,
@@ -386,11 +387,11 @@ export function StudentRowActions({ testId, studentId, locked, completed, violat
         <ConfirmButton
           size="sm"
           variant="outline"
-          icon={locked ? <Unlock className="h-4 w-4" aria-hidden="true" /> : <Lock className="h-4 w-4" aria-hidden="true" />}
-          label={t("tests.unlock")}
-          title={t("tests.unlockTitle")}
-          body={t("tests.unlockBody")}
-          action={() => unlockStudentAction(testId, studentId)}
+          icon={locked ? <Unlock className="h-4 w-4" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+          label={t(locked ? "tests.unlock" : "tests.forgive")}
+          title={t(locked ? "tests.unlockTitle" : "tests.forgiveTitle")}
+          body={t(locked ? "tests.unlockBody" : "tests.forgiveBody")}
+          action={() => (locked ? unlockStudentAction(testId, studentId) : forgiveViolationsAction(testId, studentId))}
         />
       )}
       {completed && (

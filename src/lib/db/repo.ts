@@ -7,9 +7,9 @@ export interface Query<R> {
   limit?: number;
 }
 
-/** Insert payload: id and timestamps are generated when omitted. */
+/** Insert payload: id and created_at are generated when omitted; updated_at always is. */
 export type NewRow<T extends TableName> = Omit<Row<T>, "id" | "created_at" | "updated_at"> &
-  Partial<Pick<Row<T>, "id" & keyof Row<T>>>;
+  Partial<Pick<Row<T>, ("id" | "created_at") & keyof Row<T>>>;
 
 export type RepoErrorCode = "unique_violation" | "foreign_key_violation" | "not_found" | "permission_denied" | "unknown";
 

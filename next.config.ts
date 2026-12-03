@@ -8,8 +8,14 @@ const securityHeaders = [
 ];
 
 // Server Action request body must fit all files of one submission plus multipart overhead.
-const maxUploadMb = Number(process.env.MAX_UPLOAD_MB || 20);
-const maxFiles = Number(process.env.MAX_FILES_PER_SUBMISSION || 5);
+// Same parsing and limits as uploadLimits() in src/lib/config.ts; a malformed value
+// (e.g. "20MB") falls back to the default instead of producing an invalid limit.
+const intEnv = (name: string, fallback: number, max: number) => {
+  const n = Number.parseInt(process.env[name] ?? "", 10);
+  return Number.isFinite(n) ? Math.min(max, Math.max(1, n)) : fallback;
+};
+const maxUploadMb = intEnv("MAX_UPLOAD_MB", 20, 50);
+const maxFiles = intEnv("MAX_FILES_PER_SUBMISSION", 5, 20);
 const bodySizeLimit = `${Math.ceil(maxUploadMb * maxFiles + 1)}mb` as const;
 
 const nextConfig: NextConfig = {

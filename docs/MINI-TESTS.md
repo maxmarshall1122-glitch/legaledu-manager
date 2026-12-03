@@ -117,7 +117,8 @@ and the time. Turn the lens off for students who use screen readers.
 
 **Tests → 3-week plan:**
 
-1. Enter the semester dates. The semester is split into 21-day windows.
+1. Enter the semester dates. The semester is split into 21-day windows. If fewer
+   than 7 days are left at the end, they are added to the last window.
 2. The grid shows every subject–group pair in every window:
    - done: a published or closed test
    - planned: a draft

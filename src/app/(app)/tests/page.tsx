@@ -3,7 +3,7 @@ import { CalendarRange, ClipboardList, FilePlus2 } from "lucide-react";
 import { FilterBar, FilterField } from "@/components/list-controls";
 import { Alert, Badge, Card, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 import { requirePageCtx } from "@/lib/auth/server";
-import { testsConfigured } from "@/lib/backend";
+import { testsConfigured } from "@/lib/config";
 import { formatDate } from "@/lib/format";
 import { subjectName } from "@/lib/services/core";
 import { listSubjects } from "@/lib/services/subjects";

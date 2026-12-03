@@ -31,7 +31,25 @@ student data into a demo deployment.
   uses `render.yaml` (one instance, so changes persist until it restarts or
   sleeps after inactivity).
 
-`/api/health` reports the active mode (`demo`, `supabase` or `misconfigured`).
+`/api/health` reports the active mode (`demo`, `supabase` or `misconfigured`)
+and, on Vercel, the deployed commit (`commit`).
+
+### If every page shows "Internal Server Error"
+
+1. Open `https://<your-site>/api/health`. It loads only configuration, so it
+   usually still answers when the rest of the app fails.
+   - `mode: "misconfigured"`: fix the Supabase variable named in `problem`.
+   - `commit` differs from the latest commit on GitHub: the domain is not
+     serving the newest deployment. In Vercel, open **Deployments**, choose the
+     newest one and use **Promote to Production** (or **Redeploy**).
+2. If `/api/health` fails too, open the project in Vercel → **Logs** and read
+   the error of a failed request. Then check **Settings → Environment
+   Variables** for the *Production* environment:
+   - remove values you did not mean to set;
+   - make sure `NEXT_PUBLIC_*` values have no quotes or spaces;
+   - redeploy, because `NEXT_PUBLIC_*` values are built into the app.
+3. If two Vercel projects are connected to the same repository, each has its
+   own domain and its own variables. Keep one, or check the right one.
 
 ## Production deployment
 

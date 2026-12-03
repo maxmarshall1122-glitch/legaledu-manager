@@ -145,6 +145,4 @@ export async function getSystemRepo(): Promise<Repo | null> {
   return g.__legaleduSys.repo;
 }
 
-export function testsConfigured(): boolean {
-  return appMode() === "demo" || Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim());
-}
+

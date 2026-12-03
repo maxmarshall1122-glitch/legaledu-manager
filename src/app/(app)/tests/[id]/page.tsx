@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Download, FileJson, Pencil } from "lucide-react";
 import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, EmptyState, LinkButton, PageHeader, StatCard, Table, Td, Th } from "@/components/ui";
 import { requirePageCtx } from "@/lib/auth/server";
-import { testsConfigured } from "@/lib/backend";
+import { testsConfigured } from "@/lib/config";
 import { formatDate, formatNumber } from "@/lib/format";
 import { subjectName } from "@/lib/services/core";
 import { getTestDetail, getTestResults } from "@/lib/tests/manage";

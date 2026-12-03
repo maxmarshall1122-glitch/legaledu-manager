@@ -3,13 +3,15 @@ import { APP_TIMEZONE } from "@/lib/format";
 import { audit, byId, nextCode, requireStaff, type Ctx } from "@/lib/services/core";
 import type { AcademicTerm, Group, Subject, Test } from "@/lib/types";
 import { fieldErrors } from "@/lib/validation";
-import { DEFAULT_TIME_LIMITS, MINI_TEST_INTERVAL_DAYS, MINI_TEST_MAX_SCORE } from "./rules";
+import { DEFAULT_TIME_LIMITS, MIN_LAST_WINDOW_DAYS, MINI_TEST_INTERVAL_DAYS, MINI_TEST_MAX_SCORE } from "./rules";
 import { termSchema, type TermInput } from "./schemas";
 
 /**
  * "At least one 40-point mini-test every 3 weeks" plan.
  * The current term is split into consecutive 21-day windows; every
- * subject–group pair must have a mini-test opening in each window.
+ * subject–group pair must have a mini-test opening in each window. A remainder
+ * of less than a week at the end of the term is added to the last window, so
+ * nobody is asked for an extra test in the term's final few days.
  */
 const DAY = 86_400_000;
 
@@ -37,14 +39,18 @@ export interface PlanWindow {
 }
 
 export function termWindows(term: Pick<AcademicTerm, "starts_on" | "ends_on">, now: Date): PlanWindow[] {
-  const start = zonedMidnight(term.starts_on);
-  const end = new Date(zonedMidnight(term.ends_on).getTime() + DAY);
-  const out: PlanWindow[] = [];
-  for (let s = start.getTime(), i = 0; s < end.getTime(); s += MINI_TEST_INTERVAL_DAYS * DAY, i++) {
-    const e = Math.min(s + MINI_TEST_INTERVAL_DAYS * DAY, end.getTime());
-    out.push({ index: i, start: new Date(s), end: new Date(e), state: now.getTime() >= e ? "past" : now.getTime() >= s ? "current" : "future" });
+  const start = zonedMidnight(term.starts_on).getTime();
+  const end = zonedMidnight(term.ends_on).getTime() + DAY;
+  const step = MINI_TEST_INTERVAL_DAYS * DAY;
+  const spans: [number, number][] = [];
+  for (let s = start; s < end; s += step) spans.push([s, Math.min(s + step, end)]);
+  const last = spans[spans.length - 1];
+  if (spans.length > 1 && last[1] - last[0] < MIN_LAST_WINDOW_DAYS * DAY) {
+    spans.pop();
+    spans[spans.length - 1][1] = end;
   }
-  return out;
+  const t = now.getTime();
+  return spans.map(([s, e], index) => ({ index, start: new Date(s), end: new Date(e), state: t >= e ? "past" : t >= s ? "current" : "future" }));
 }
 
 export type CellState = "done" | "planned" | "missing" | "due" | "upcoming";

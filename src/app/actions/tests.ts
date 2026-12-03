@@ -77,6 +77,10 @@ export async function unlockStudentAction(testId: string, studentId: string) {
   return act((ctx) => unlockStudent(ctx, testId, studentId), { revalidate: R(testId), message: "tests.unlocked" });
 }
 
+export async function forgiveViolationsAction(testId: string, studentId: string) {
+  return act((ctx) => unlockStudent(ctx, testId, studentId), { revalidate: R(testId), message: "tests.violationsForgiven" });
+}
+
 export async function allowRetakeAction(testId: string, studentId: string) {
   return act((ctx) => allowRetake(ctx, testId, studentId), { revalidate: R(testId), message: "tests.retakeAllowed" });
 }
