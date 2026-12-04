@@ -19,14 +19,14 @@ test.describe.configure({ mode: "serial" });
 test("rejects wrong password and redirects anonymous users to login", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Elektron pochta").fill("lecturer@demo.legaledu.local");
+  await page.getByLabel("Elektron pochta").fill("lecturer@demo.kiberlex.local");
   await page.getByLabel("Parol").fill("wrong");
   await page.getByRole("button", { name: "Kirish", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "notoʻgʻri" })).toBeVisible();
 });
 
 test("lecturer: Uzbek by default, every navigation item works, language persists", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await expect(page.getByRole("heading", { level: 1, name: "Boshqaruv paneli" })).toBeVisible();
   await expect(page.getByText("Demo rejim")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first();
@@ -44,7 +44,7 @@ test("lecturer: Uzbek by default, every navigation item works, language persists
 });
 
 test("lecturer: add a student, duplicate ID is rejected, search finds them", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/students");
   await page.getByRole("button", { name: "Add student" }).click();
   const dialog = page.getByRole("dialog");
@@ -68,7 +68,7 @@ test("lecturer: add a student, duplicate ID is rejected, search finds them", asy
 });
 
 test("lecturer: create and publish an assignment for LAW-101", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/assignments/new");
   await page.getByLabel("Title").fill("E2E fictional essay");
   await page.getByLabel("Assignment language").selectOption("en");
@@ -82,7 +82,7 @@ test("lecturer: create and publish an assignment for LAW-101", async ({ page }) 
 });
 
 test("student: sees the assignment, uploads a file; cannot open staff pages", async ({ page }) => {
-  await login(page, "student1@demo.legaledu.local");
+  await login(page, "student1@demo.kiberlex.local");
   await expect(page).toHaveURL(/\/my$/);
   await page.getByRole("link", { name: "E2E fictional essay" }).click();
   const pledge = page.getByRole("checkbox", { name: /mustaqil|independently/ });
@@ -107,7 +107,7 @@ test("student: sees the assignment, uploads a file; cannot open staff pages", as
 });
 
 test("lecturer: grades the submission with rubric, approves; student sees the final score", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/grading");
   await page.getByRole("row", { name: /E2E fictional essay/ }).getByRole("link", { name: "Grade" }).click();
   await expect(page.getByText("Live AI review is disabled")).toBeVisible();
@@ -124,17 +124,17 @@ test("lecturer: grades the submission with rubric, approves; student sees the fi
   await expect(page.getByText("Instructor-approved evaluation")).toBeVisible();
 
   await logout(page);
-  await login(page, "student1@demo.legaledu.local");
+  await login(page, "student1@demo.kiberlex.local");
   await page.getByRole("link", { name: "E2E fictional essay" }).click();
   await expect(page.getByText("Solid fictional work.")).toBeVisible();
   await expect(page.getByText(/87/).first()).toBeVisible();
 });
 
 test("reports export CSV and dark theme / mobile navigation work", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/reports?type=grades");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Export CSV" }).click()]);
-  expect(download.suggestedFilename()).toMatch(/legaledu-grades-.*\.csv/);
+  expect(download.suggestedFilename()).toMatch(/kiberlex-grades-.*\.csv/);
 
   await page.getByRole("button", { name: "Toggle dark theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -148,7 +148,7 @@ test("reports export CSV and dark theme / mobile navigation work", async ({ page
 });
 
 test("settings: the backend check says plainly that demo mode has no real backend", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/settings");
   await page.getByRole("button", { name: /^(Check the backend|Backendni tekshirish)$/ }).click();
   await expect(page.getByText(/^(Demo mode: no real backend is connected|Demo rejim: haqiqiy backend ulanmagan)/)).toBeVisible();
@@ -156,7 +156,7 @@ test("settings: the backend check says plainly that demo mode has no real backen
 });
 
 test("student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result", async ({ page }) => {
-  await login(page, "student1@demo.legaledu.local");
+  await login(page, "student1@demo.kiberlex.local");
   await expect(page.getByText(/Hozir 1 ta mini-test ochiq/)).toBeVisible();
   await page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first().getByRole("link", { name: "Mening testlarim" }).click();
   await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
@@ -189,7 +189,7 @@ test("student: mini-test — rules, one question at a time, a violation cancels 
 });
 
 test("lecturer: sees the attempt and the violation log; unlocks a locked student", async ({ page }) => {
-  await login(page, "lecturer@demo.legaledu.local");
+  await login(page, "lecturer@demo.kiberlex.local");
   await page.goto("/tests");
   await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
   await page.getByRole("link", { name: /^(Results|Natijalar)$/ }).click();
@@ -221,4 +221,28 @@ test("demo Google sign-in: unknown emails are refused; first sign-in links a fic
   await expect(page.getByText("Bekzod Aliyev").first()).toBeVisible();
   await page.goto("/my/tests");
   await expect(page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ })).toBeVisible();
+});
+
+test("command palette: Ctrl+K opens it, arrows and Enter jump to a section, search falls back", async ({ page }) => {
+  await logout(page);
+  await login(page, "lecturer@demo.kiberlex.local");
+  const box = page.getByRole("combobox", { name: /Boʻlim, amal yoki qidiruv|Section, action or search/ });
+  // the shortcut is handled once the page has hydrated: retry the key press until the palette is up
+  await expect(async () => {
+    if (!(await box.isVisible())) await page.keyboard.press("Control+k");
+    await expect(box).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(box).toBeFocused();
+  // the lecturer chose English in an earlier test; the palette follows the interface language
+  await box.fill("stud");
+  await expect(page.getByRole("option", { selected: true })).toContainText(/Students|Talabalar/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1, name: /^(Students|Talabalar)$/ })).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await box.fill("Aziza");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/search\?q=Aziza$/);
 });

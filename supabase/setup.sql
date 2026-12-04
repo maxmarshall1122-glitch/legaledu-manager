@@ -1,5 +1,5 @@
 -- =============================================================================
--- LegalEdu Manager — database setup in ONE file (backend)
+-- KiberLex — database setup in ONE file (backend)
 --
 -- Oʻzbekcha:
 --   1. Supabase → loyihangiz → SQL Editor → New query.
@@ -27,7 +27,7 @@ begin;
 
 -- ----- 1/5: 20261018000001_schema.sql -----
 
--- LegalEdu Manager — core schema
+-- KiberLex — core schema
 -- Mirrors src/lib/types.ts and src/lib/db/schema-meta.ts (keep them in sync; tests/db verifies this).
 
 create extension if not exists pgcrypto;
@@ -412,7 +412,7 @@ create trigger audit_logs_append_only before update on public.audit_logs
 
 -- ----- 2/5: 20261018000002_rls.sql -----
 
--- LegalEdu Manager — row-level security
+-- KiberLex — row-level security
 -- Roles: admin / lecturer ("staff") and student. Students can only reach their
 -- own records, published assignments for their groups, released feedback and
 -- visible materials. Students can never read other students' work or grades.
@@ -595,7 +595,7 @@ create policy student_released on public.reviews for select to authenticated usi
 
 -- ----- 3/5: 20261018000003_storage.sql -----
 
--- LegalEdu Manager — private file storage
+-- KiberLex — private file storage
 -- Bucket is PRIVATE: no public URLs. Access only through these policies and
 -- short-lived signed URLs created by the server after authorization.
 
@@ -677,7 +677,7 @@ create policy "academic-files student read materials" on storage.objects for sel
 
 -- ----- 4/5: 20261018000004_reference_data.sql -----
 
--- LegalEdu Manager — predefined subject areas (reference data, not personal data).
+-- KiberLex — predefined subject areas (reference data, not personal data).
 -- Keep in sync with src/lib/demo/subjects.ts.
 insert into public.subjects (code, name_en, name_uz, description_en, description_uz, is_default) values
   ('CYBER', 'Cyber Law', 'Kiberhuquq',
@@ -702,7 +702,7 @@ on conflict (code) do nothing;
 
 -- ----- 5/5: 20261203000005_mini_tests_integrity_google.sql -----
 
--- LegalEdu Manager — mini-tests (server-side test engine), academic integrity
+-- KiberLex — mini-tests (server-side test engine), academic integrity
 -- and Google sign-in account linking.
 -- Mirrors src/lib/types.ts and src/lib/db/schema-meta.ts.
 

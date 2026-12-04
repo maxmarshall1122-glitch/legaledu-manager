@@ -23,13 +23,13 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title={t("grading.title")} description={t("grading.subtitle")} />
-      <nav aria-label={t("common.filters")} className="mb-4 flex flex-wrap gap-1 rounded-lg border border-border bg-surface p-1">
+      <nav aria-label={t("common.filters")} className="mb-4 flex flex-wrap gap-1 chamfer-sm border border-border bg-surface p-1">
         {FILTERS.map((f) => (
           <Link
             key={f}
             href={`/grading?filter=${f}`}
             aria-current={filter === f ? "page" : undefined}
-            className={cn("rounded-md px-3 py-1.5 text-sm font-medium", filter === f ? "bg-primary text-primary-foreground" : "text-muted hover:bg-surface-muted hover:text-foreground")}
+            className={cn("chamfer-sm px-3 py-1.5 text-sm font-medium", filter === f ? "bg-primary text-primary-foreground" : "text-muted hover:bg-surface-muted hover:text-foreground")}
           >
             {t(`grading.filters.${f}`)}
           </Link>

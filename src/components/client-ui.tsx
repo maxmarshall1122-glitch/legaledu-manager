@@ -32,13 +32,13 @@ export function Modal({
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-xl",
+            "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto chamfer border border-border bg-surface p-6 shadow-xl",
             wide ? "max-w-3xl" : "max-w-lg",
           )}
         >
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
-              <Dialog.Title className="text-lg font-semibold text-foreground">{title}</Dialog.Title>
+              <Dialog.Title className="font-display text-lg font-semibold text-foreground">{title}</Dialog.Title>
               {description ? (
                 <Dialog.Description className="mt-1 text-sm text-muted">{description}</Dialog.Description>
               ) : (
@@ -120,8 +120,8 @@ export function ConfirmButton({
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-lg border border-border bg-surface p-6 shadow-xl">
-          <AlertDialog.Title className="text-lg font-semibold text-foreground">{title}</AlertDialog.Title>
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 chamfer border border-border bg-surface p-6 shadow-xl">
+          <AlertDialog.Title className="font-display text-lg font-semibold text-foreground">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm text-muted">{body}</AlertDialog.Description>
           <div className="mt-6 flex justify-end gap-2">
             <AlertDialog.Cancel className={buttonClass("outline", "md")}>{t("common.cancel")}</AlertDialog.Cancel>

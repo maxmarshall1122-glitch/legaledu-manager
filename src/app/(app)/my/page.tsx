@@ -52,7 +52,7 @@ export default async function MyAssignmentsPage() {
                       <p className="text-xs text-muted">{subjectName(subject, L)}</p>
                       <Badge tone={WORK_STATUS_TONE[status]}>{t(`workStatus.${status}`)}</Badge>
                     </div>
-                    <h2 className="mt-1 font-serif text-xl font-bold leading-snug" lang={a.language}>
+                    <h2 className="mt-1 font-display text-lg font-semibold leading-snug" lang={a.language}>
                       <Link href={`/my/assignments/${a.id}`} className="hover:text-primary">
                         {a.title}
                       </Link>

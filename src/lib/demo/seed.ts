@@ -27,10 +27,10 @@ export const DEMO_IDS = {
 };
 
 export const DEMO_ACCOUNTS = [
-  { id: DEMO_IDS.lecturer, email: "lecturer@demo.legaledu.local", role: "lecturer" as const, full_name: "Demo Lecturer (fictional)" },
-  { id: DEMO_IDS.admin, email: "admin@demo.legaledu.local", role: "admin" as const, full_name: "Demo Administrator (fictional)" },
-  { id: DEMO_IDS.student1, email: "student1@demo.legaledu.local", role: "student" as const, full_name: "Aziza Tursunova (fictional)" },
-  { id: DEMO_IDS.student2, email: "student2@demo.legaledu.local", role: "student" as const, full_name: "Kamola Ergasheva (fictional)" },
+  { id: DEMO_IDS.lecturer, email: "lecturer@demo.kiberlex.local", role: "lecturer" as const, full_name: "Demo Lecturer (fictional)" },
+  { id: DEMO_IDS.admin, email: "admin@demo.kiberlex.local", role: "admin" as const, full_name: "Demo Administrator (fictional)" },
+  { id: DEMO_IDS.student1, email: "student1@demo.kiberlex.local", role: "student" as const, full_name: "Aziza Tursunova (fictional)" },
+  { id: DEMO_IDS.student2, email: "student2@demo.kiberlex.local", role: "student" as const, full_name: "Kamola Ergasheva (fictional)" },
 ];
 
 const STUDENTS: { code: string; name: string; group: string; profile?: string }[] = [
@@ -103,7 +103,7 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
     const st = await createStudent(ctx, {
       student_code: s.code,
       full_name: s.name,
-      email: `${s.code.toLowerCase()}@students.demo.legaledu.local`,
+      email: `${s.code.toLowerCase()}@students.demo.kiberlex.local`,
       academic_year: s.code.includes("-23-") ? "2024-2025" : "2025-2026",
       enrollment_status: "active",
       notes: "Fictional demo record.",

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { forwardRef } from "react";
-import { HeroArt } from "@/components/art/section-art";
-import { OCTAGRAM_CLIP } from "@/components/art/geometry";
+import { CipherField } from "@/components/art/cipher-field";
+import { DecryptText } from "@/components/art/decrypt-text";
+import { DitherCover } from "@/components/art/dither-cover";
+import { HeroPath } from "@/components/art/hero-path";
 import { cn } from "@/lib/cn";
 import type { SubjectTheme } from "@/lib/subject-theme";
 
@@ -12,10 +14,10 @@ type Size = "sm" | "md" | "icon";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
-  secondary: "bg-primary-soft text-primary hover:brightness-95",
+  secondary: "bg-primary-soft text-primary hover:brightness-95 dark:hover:brightness-125",
   outline: "border border-border bg-surface text-foreground hover:bg-surface-muted",
   ghost: "text-foreground hover:bg-surface-muted",
-  danger: "bg-danger text-white hover:brightness-110 shadow-sm dark:text-background",
+  danger: "bg-danger text-danger-foreground hover:brightness-110 shadow-sm",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-sm gap-1.5",
@@ -25,7 +27,7 @@ const sizes: Record<Size, string> = {
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
   return cn(
-    "inline-flex items-center rounded-md font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap",
+    "chamfer-sm inline-flex items-center font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap",
     variants[variant],
     sizes[size],
     className,
@@ -54,7 +56,7 @@ export function LinkButton({
 }
 
 const fieldBase =
-  "w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted/70 disabled:opacity-60 aria-[invalid=true]:border-danger";
+  "w-full rounded-[3px] border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted/70 focus:border-primary disabled:opacity-60 aria-[invalid=true]:border-danger";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(fieldBase, "h-10", className)} {...p} />;
@@ -113,7 +115,7 @@ export function Field({
 
 export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-xl border border-border bg-surface shadow-[0_1px_0_rgba(255,255,255,0.6)_inset,0_1px_3px_rgba(60,40,10,0.06)]", className)} {...p}>
+    <div className={cn("chamfer ticks island border border-border bg-surface", className)} {...p}>
       {children}
     </div>
   );
@@ -123,7 +125,10 @@ export function CardHeader({ title, description, actions, className }: { title: 
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4", className)}>
       <div className="min-w-0">
-        <h2 className="font-serif text-lg font-bold leading-snug text-foreground">{title}</h2>
+        <h2 className="flex items-center gap-2 font-display text-[0.98rem] font-semibold leading-snug text-foreground">
+          <span className="h-1.5 w-1.5 shrink-0 bg-primary" aria-hidden="true" />
+          <span className="min-w-0">{title}</span>
+        </h2>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -136,10 +141,11 @@ export function CardBody({ className, children }: { className?: string; children
 }
 
 /**
- * Page title band: lapis majolica ground with a girih lattice, the section's
- * emblem (or the subject's scene when `art` is given) and a tile border. Colour
- * tokens are re-scoped inside `.hero`, so buttons and badges passed as actions
- * restyle themselves for the dark ground.
+ * Page title band: an ink panel with a live cipher field (cyber-law terms
+ * decrypt under the pointer), a terminal-style location line and, on subject
+ * pages, the subject's generative cover. Colour tokens are re-scoped inside
+ * `.ink.hero`, so buttons and badges passed as actions restyle themselves
+ * (primary actions turn lime with ink text).
  */
 export function PageHeader({
   title,
@@ -155,26 +161,35 @@ export function PageHeader({
   art?: SubjectTheme;
 }) {
   return (
-    <header className="hero relative mb-6 overflow-hidden rounded-2xl px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-6">
-      <div className="pattern-girih pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
-      <HeroArt subject={art} className="hero-art pointer-events-none absolute inset-y-0 right-0 h-full w-[78%] opacity-35 sm:w-[56%] sm:max-w-[460px] sm:opacity-100" />
-      <div className="tile-strip absolute inset-x-0 bottom-0 h-[7px]" aria-hidden="true" />
+    <header className="ink hero chamfer-lg relative mb-6 overflow-hidden px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-6">
+      <CipherField
+        termsFrom={art ? 0.3 : 0.45}
+        className="cipher-field pointer-events-none absolute inset-0 h-full w-full opacity-50 [mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.45)_38%,#000_72%)] sm:opacity-100"
+      />
+      {art && (
+        <DitherCover
+          theme={art}
+          seed={title}
+          className="no-print absolute inset-y-0 right-0 hidden w-[34%] max-w-[380px] [mask-image:linear-gradient(90deg,transparent_0%,#000_28%)] md:block"
+        />
+      )}
       <div className="relative min-w-0 sm:max-w-[64%]">
-        {back ? (
-          <Link href={back.href} className="mb-1.5 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
-            ← {back.label}
-          </Link>
-        ) : (
-          <div className="mb-2 flex items-center gap-1.5" aria-hidden="true">
-            <span className="h-px w-6 bg-[var(--hero-gold)]/70" />
-            <span className="h-2 w-2 bg-[var(--hero-gold)]" style={{ clipPath: OCTAGRAM_CLIP }} />
-            <span className="h-px w-10 bg-[var(--hero-gold)]/70" />
-          </div>
-        )}
-        <h1 className="font-serif text-[1.9rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2.35rem]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted sm:text-[0.95rem]">{description}</p>}
-        {actions && <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>}
+        <div className="mb-3 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+          {back ? (
+            <Link href={back.href} className="inline-flex items-center gap-1 normal-case tracking-normal hover:text-foreground sm:text-[13px]">
+              ← {back.label}
+            </Link>
+          ) : (
+            <HeroPath />
+          )}
+        </div>
+        <h1 aria-label={title} className="font-display text-[1.6rem] font-bold leading-[1.15] text-foreground sm:text-[2.15rem]">
+          <DecryptText key={title} text={title} />
+        </h1>
+        {description && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted sm:text-[0.95rem]">{description}</p>}
+        {actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
+      <span className="absolute bottom-0 left-5 h-[3px] w-20 bg-[var(--signal)] sm:left-8" aria-hidden="true" />
     </header>
   );
 }
@@ -190,7 +205,7 @@ const tones: Record<Tone, string> = {
 };
 
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
-  return <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap", tones[tone], className)}>{children}</span>;
+  return <span className={cn("inline-flex items-center gap-1 rounded-[3px] border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] whitespace-nowrap", tones[tone], className)}>{children}</span>;
 }
 
 export const WORK_STATUS_TONE: Record<string, Tone> = {
@@ -220,7 +235,7 @@ export function Table({ children, className }: { children: React.ReactNode; clas
 }
 export function Th({ children, className, ...p }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th scope="col" className={cn("border-b border-border bg-surface-muted px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-muted", className)} {...p}>
+    <th scope="col" className={cn("border-b border-border bg-surface-muted px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted", className)} {...p}>
       {children}
     </th>
   );
@@ -237,10 +252,8 @@ export function EmptyState({ icon, title, description, action }: { icon?: React.
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
       {icon && (
-        <div className="relative mb-4 flex h-20 w-20 items-center justify-center" aria-hidden="true">
-          <span className="absolute inset-0 bg-primary-soft" style={{ clipPath: OCTAGRAM_CLIP }} />
-          <span className="pattern-girih absolute inset-0 opacity-25" style={{ clipPath: OCTAGRAM_CLIP }} />
-          <span className="relative text-primary [&_svg]:h-8 [&_svg]:w-8">{icon}</span>
+        <div className="chamfer ticks relative mb-4 flex h-16 w-16 items-center justify-center border border-border bg-primary-soft text-primary [&_svg]:h-7 [&_svg]:w-7" aria-hidden="true">
+          {icon}
         </div>
       )}
       <p className="font-medium text-foreground">{title}</p>
@@ -252,13 +265,19 @@ export function EmptyState({ icon, title, description, action }: { icon?: React.
 
 export function Alert({ tone = "info", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cn("rounded-md border px-4 py-3 text-sm", tones[tone], className)}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cn("chamfer-sm border px-4 py-3 text-sm", tones[tone], className)}>
       {children}
     </div>
   );
 }
 
-const STAT_ACCENTS = ["var(--primary)", "var(--turquoise)", "var(--gold)", "var(--terracotta)"];
+/** Accent pairs for stat tiles: lime is only ever a fill under ink. */
+const STAT_ACCENTS = [
+  { tile: "bg-primary-soft text-primary", bar: "var(--primary)" },
+  { tile: "bg-[var(--signal)] text-[var(--signal-ink)]", bar: "var(--signal)" },
+  { tile: "bg-foreground text-background", bar: "var(--foreground)" },
+  { tile: "bg-surface-muted text-foreground", bar: "var(--muted)" },
+];
 
 function accentFor(label: string) {
   let h = 0;
@@ -269,26 +288,22 @@ function accentFor(label: string) {
 export function StatCard({ label, value, hint, icon, href }: { label: string; value: React.ReactNode; hint?: string; icon?: React.ReactNode; href?: string }) {
   const accent = accentFor(label);
   const inner = (
-    <Card className={cn("relative h-full overflow-hidden p-4", href && "transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40")}>
-      <span className="pattern-girih pointer-events-none absolute -right-6 -top-6 h-24 w-24 opacity-[0.09]" style={{ ["--pattern-ink" as string]: accent }} aria-hidden="true" />
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: accent }} aria-hidden="true" />
-      <div className="relative flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-muted">{label}</p>
+    <Card className={cn("relative h-full overflow-hidden p-4", href && "transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/50")}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="font-mono text-[11px] font-semibold uppercase leading-snug tracking-[0.12em] text-muted">{label}</p>
         {icon && (
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center" aria-hidden="true">
-            <span className="absolute inset-0 opacity-15" style={{ background: accent, clipPath: OCTAGRAM_CLIP }} />
-            <span className="relative" style={{ color: accent }}>
-              {icon}
-            </span>
+          <span className={cn("chamfer-sm flex h-8 w-8 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4", accent.tile)} aria-hidden="true">
+            {icon}
           </span>
         )}
       </div>
-      <p className="relative mt-1 font-serif text-3xl font-bold tabular-nums text-foreground">{value}</p>
-      {hint && <p className="relative mt-1 text-xs text-muted">{hint}</p>}
+      <p className="mt-3 font-display text-[2rem] font-bold leading-none tabular-nums text-foreground">{value}</p>
+      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
+      <span className="absolute bottom-0 left-0 h-[3px] w-1/3" style={{ background: accent.bar }} aria-hidden="true" />
     </Card>
   );
   return href ? (
-    <Link href={href} className="block rounded-xl">
+    <Link href={href} className="chamfer block">
       {inner}
     </Link>
   ) : (
@@ -301,7 +316,7 @@ export function DescriptionList({ items }: { items: { label: string; value: Reac
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
       {items.map((i) => (
         <div key={i.label} className="min-w-0">
-          <dt className="text-xs font-medium uppercase tracking-wide text-muted">{i.label}</dt>
+          <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{i.label}</dt>
           <dd className="mt-0.5 break-words text-sm text-foreground">{i.value}</dd>
         </div>
       ))}

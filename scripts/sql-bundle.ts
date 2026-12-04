@@ -18,7 +18,7 @@ export function migrationFiles(dir = MIGRATIONS_DIR): string[] {
 }
 
 const HEADER = (files: string[]) => `-- =============================================================================
--- LegalEdu Manager — database setup in ONE file (backend)
+-- KiberLex — database setup in ONE file (backend)
 --
 -- Oʻzbekcha:
 --   1. Supabase → loyihangiz → SQL Editor → New query.

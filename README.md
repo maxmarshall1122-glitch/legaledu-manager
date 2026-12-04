@@ -1,6 +1,7 @@
-# LegalEdu Manager
+# KiberLex
 
-Academic work management for a university law lecturer: students and groups,
+**KiberLex** (*kiber* + *lex*, “cyber law”) is a teaching platform for a
+university cyber-law lecturer: students and groups,
 six subject areas, assignments with rubrics, electronic submissions, grading
 and feedback with revision tracking, **server-side 40-point mini-tests with
 anti-cheating rules (including kazus questions) and a "one test every 3 weeks"
@@ -27,10 +28,10 @@ Sign in with a fictional account (password `demo-2026`, override with `DEMO_PASS
 
 | Account | Role |
 |---|---|
-| `lecturer@demo.legaledu.local` | Lecturer |
-| `admin@demo.legaledu.local` | Administrator |
-| `student1@demo.legaledu.local` | Student (group LAW-101) |
-| `student2@demo.legaledu.local` | Student (group LAW-102) |
+| `lecturer@demo.kiberlex.local` | Lecturer |
+| `admin@demo.kiberlex.local` | Administrator |
+| `student1@demo.kiberlex.local` | Student (group LAW-101) |
+| `student2@demo.kiberlex.local` | Student (group LAW-102) |
 
 All people, records, texts and grades in demo mode are invented. Reset them
 from **Settings → Reset demo data**, or `npm run demo:reset`.
@@ -67,17 +68,33 @@ testlarim / My tests** and take the open Cyber Law test. As the lecturer, see
 
 ## Design
 
-The look is drawn from Samarkand majolica tilework: lapis, turquoise, gold and
-terracotta on ivory, girih (eight-pointed star) lattices, a skyline of madrasa
-portals in the navigation and a faint wallpaper of legal motifs (scales, gavel,
-columns, codes, seal). Every subject area has its own illustration (cyber law:
-shield and lock with circuits; financial law: coins and a rising chart; criminal
-law: fingerprint and magnifier; administrative law: a public building and seal;
-judicial power: scales and gavel; legal English: a globe with “Aa” and “§”).
-Subjects added later are matched by name, or get a generic rosette. All artwork
-is inline SVG (`src/components/art/`): no image files and no external requests.
-Fonts: Alegreya (headings) and Onest (text), both bundled and both with the Uzbek
-letters ʻ and ʼ. The mini-test screen stays plain, without ornaments.
+“Kod va Qonun” (Code and Law): a terminal-and-statute look built for cyber law.
+
+- **Palette.** Cool drafting paper with an engineering grid, ink panels, an
+  ultramarine primary and an acid-lime signal colour. Lime is only ever a fill
+  under ink text. Light and dark themes; every text pair is checked against
+  WCAG 2.2 AA in `tests/design.test.ts`.
+- **Shapes.** Bevelled corners with the CSS `corner-shape: bevel` property
+  (plain small radii where a browser does not support it yet), registration
+  ticks on cards, floating “island” sidebar and header.
+- **Cipher field.** The page header is an ink panel full of scrambling glyphs;
+  cyber-law terms hidden in it (*shaxsga doir maʼlumot*, *elektron imzo*,
+  *raqamli dalil*…) “decrypt” in lime where the pointer passes. Page titles
+  decrypt once when they appear. Both are static under *reduced motion*, and
+  the accessible names never change.
+- **Subject covers.** Each subject area gets a generative 1-bit cover: a
+  mathematical field (signal rings, a bar chart, fingerprint ridges, a
+  colonnade, a sunburst, waves) plus the subject's line motif, reduced to three
+  colours with 8×8 Bayer dithering on a canvas. Subjects added later are matched
+  by name, or get a generic cover.
+- **Command palette.** Ctrl/⌘ + K: jump to any section, switch theme or
+  language, or search. Apostrophe-insensitive (*oqituvchi* = *oʻqituvchi*).
+- **Type.** Unbounded (display), Onest (text) and Red Hat Mono (labels), all
+  bundled and all with the Uzbek letters ʻ and ʼ.
+
+All artwork is generated in the browser (`src/components/art/`): no image files
+and no external requests. The mini-test screen stays plain: no grid, no moving
+cipher, no command palette.
 
 ## Architecture
 
@@ -106,7 +123,7 @@ Every page, server action and route handler resolves the session on the
 server and calls a service that authorizes the action. In Supabase mode the
 database enforces row-level security as an independent second layer.
 
-Stack: Next.js 16 · React 19 · TypeScript 5.9 · Tailwind CSS 4 · Radix UI · Alegreya + Onest (bundled fonts)
+Stack: Next.js 16 · React 19 · TypeScript 5.9 · Tailwind CSS 4 · Radix UI · Unbounded + Onest + Red Hat Mono (bundled fonts)
 primitives · React Hook Form + Zod 4 · Recharts 3 · Supabase (supabase-js 2,
 @supabase/ssr) · @anthropic-ai/sdk · @google/genai · Vitest 5 · Playwright.
 

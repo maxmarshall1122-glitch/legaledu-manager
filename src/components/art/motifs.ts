@@ -1,6 +1,6 @@
 /**
- * Line drawings (24×24, stroke-only) used for the background wallpaper and the
- * subject artwork. Paths adapted from Lucide (https://lucide.dev), ISC License,
+ * Line drawings (24×24, stroke-only) drawn into the generative subject covers
+ * (see dither-cover.tsx). Paths adapted from Lucide (https://lucide.dev), ISC License,
  * Copyright (c) Lucide Contributors.
  */
 export type MotifElement = ["path", { d: string }] | ["circle", { cx: string; cy: string; r: string }] | ["rect", { x?: string; y?: string; width: string; height: string; rx?: string }];
@@ -26,9 +26,3 @@ export const MOTIFS = {
 
 export type MotifName = keyof typeof MOTIFS;
 
-/** SVG markup of one motif (for data-URI wallpapers). */
-export function motifMarkup(name: MotifName): string {
-  return (MOTIFS[name] as MotifElement[])
-    .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`)
-    .join("");
-}

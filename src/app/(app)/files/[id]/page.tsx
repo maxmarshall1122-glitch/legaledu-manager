@@ -44,7 +44,7 @@ export default async function FilePreviewPage({ params }: { params: Promise<{ id
         <Card>
           <CardBody>
             <p className="mb-3 text-xs text-muted">{t("submissions.previewTruncated")}</p>
-            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words font-serif text-sm leading-relaxed text-foreground">{text}</pre>
+            <pre className="max-h-[70vh] overflow-auto whitespace-pre-wrap break-words font-mono text-sm leading-relaxed text-foreground">{text}</pre>
             {truncated && <p className="mt-3 text-xs text-warning">…</p>}
           </CardBody>
         </Card>

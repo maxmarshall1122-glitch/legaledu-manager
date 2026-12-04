@@ -11,7 +11,7 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
     <html lang="uz">
       <body className="min-h-screen">
         <main className="mx-auto max-w-xl px-4 py-16">
-          <h1 className="font-serif text-2xl font-semibold">Xatolik yuz berdi · An error occurred</h1>
+          <h1 className="font-display text-2xl font-bold">Xatolik yuz berdi · An error occurred</h1>
           <p className="mt-3 text-sm text-muted">
             Server xatosi. Administrator server jurnalini tekshirishi mumkin. · A server error occurred. The administrator can check the server logs.
           </p>

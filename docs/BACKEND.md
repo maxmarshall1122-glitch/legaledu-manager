@@ -36,7 +36,7 @@ Server kodida nimalar bor:
 ### 1-qadam. Supabase loyihasini yarating
 
 1. <https://supabase.com> → **New project**.
-2. Nomi: masalan `legaledu`. **Database password** ni xavfsiz joyga yozib qoʻying.
+2. Nomi: masalan `kiberlex`. **Database password** ni xavfsiz joyga yozib qoʻying.
 3. Region: universitetingiz talablariga mos (masalan Yevropa — Frankfurt).
 4. Reja: sinab koʻrish uchun **Free**, haqiqiy darslar uchun **Pro** (Free
    loyiha bir hafta ishlatilmasa toʻxtatib qoʻyiladi; narxni supabase.com/pricing

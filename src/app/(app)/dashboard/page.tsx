@@ -108,17 +108,17 @@ export default async function DashboardPage() {
 
       {d.workload.length > 0 && (
         <section aria-labelledby="dash-subjects" className="mt-6">
-          <h2 id="dash-subjects" className="mb-3 font-serif text-xl font-bold text-foreground">
+          <h2 id="dash-subjects" className="mb-3 font-display text-lg font-semibold text-foreground">
             {t("nav.subjects")}
           </h2>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {d.workload.map((w) => (
               <li key={w.subject.id}>
-                <Link href={`/subjects/${w.subject.id}`} className="group flex h-full overflow-hidden rounded-xl border border-border bg-surface transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40">
+                <Link href={`/subjects/${w.subject.id}`} className="group chamfer island flex h-full overflow-hidden border border-border bg-surface transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40">
                   <SubjectBanner theme={subjectTheme(w.subject)} compact className="w-24 shrink-0 sm:w-28" />
                   <span className="flex min-w-0 flex-col justify-center px-4 py-3">
                     <span className="font-mono text-[11px] text-muted">{w.subject.code}</span>
-                    <span className="font-serif text-base font-bold leading-snug text-foreground group-hover:text-primary">{subjectName(w.subject, L)}</span>
+                    <span className="font-display text-[0.95rem] font-semibold leading-snug text-foreground group-hover:text-primary">{subjectName(w.subject, L)}</span>
                     <span className="mt-1 text-xs text-muted">
                       {t("subjects.assignmentsCount")}: <span className="font-semibold tabular-nums text-foreground">{w.assignments}</span> · {t("subjects.submissionsCount")}:{" "}
                       <span className="font-semibold tabular-nums text-foreground">{w.submissions}</span>

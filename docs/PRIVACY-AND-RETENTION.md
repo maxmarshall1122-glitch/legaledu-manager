@@ -1,6 +1,6 @@
 # Privacy, data retention and deletion
 
-This guide helps you configure LegalEdu Manager to meet your institution's
+This guide helps you configure KiberLex to meet your institution's
 privacy and data-retention requirements. It is not legal advice — confirm the
 settings with your data-protection officer (e.g. against Uzbekistan's Law on
 Personal Data and your university's policies).

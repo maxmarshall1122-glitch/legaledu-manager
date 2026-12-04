@@ -43,7 +43,7 @@ export default async function SubjectsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-mono text-xs text-muted">{s.subject.code}</p>
-                      <h2 className="mt-0.5 font-serif text-xl font-bold leading-snug">
+                      <h2 className="mt-0.5 font-display text-lg font-semibold leading-snug">
                         <Link href={`/subjects/${s.subject.id}`} className="hover:text-primary">
                           {subjectName(s.subject, L)}
                         </Link>

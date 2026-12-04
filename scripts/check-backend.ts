@@ -1,5 +1,5 @@
 /**
- * Checks a live Supabase backend for LegalEdu Manager:
+ * Checks a live Supabase backend for KiberLex:
  *
  *   npm run backend:check
  *

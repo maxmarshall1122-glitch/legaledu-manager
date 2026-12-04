@@ -1,4 +1,4 @@
--- LegalEdu Manager — private file storage
+-- KiberLex — private file storage
 -- Bucket is PRIVATE: no public URLs. Access only through these policies and
 -- short-lived signed URLs created by the server after authorization.
 

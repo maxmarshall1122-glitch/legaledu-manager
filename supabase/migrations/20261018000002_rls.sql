@@ -1,4 +1,4 @@
--- LegalEdu Manager — row-level security
+-- KiberLex — row-level security
 -- Roles: admin / lecturer ("staff") and student. Students can only reach their
 -- own records, published assignments for their groups, released feedback and
 -- visible materials. Students can never read other students' work or grades.

@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="legaledu-${type}-${stamp}.csv"`,
+      "Content-Disposition": `attachment; filename="kiberlex-${type}-${stamp}.csv"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

@@ -1,4 +1,4 @@
--- LegalEdu Manager — predefined subject areas (reference data, not personal data).
+-- KiberLex — predefined subject areas (reference data, not personal data).
 -- Keep in sync with src/lib/demo/subjects.ts.
 insert into public.subjects (code, name_en, name_uz, description_en, description_uz, is_default) values
   ('CYBER', 'Cyber Law', 'Kiberhuquq',

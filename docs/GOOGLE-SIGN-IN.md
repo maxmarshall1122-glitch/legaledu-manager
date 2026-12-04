@@ -11,14 +11,14 @@ Google button opens a clearly labelled **simulation**: nothing is sent to Google
 Menyu nomlari Google va Supabase interfeysida biroz farq qilishi mumkin.
 
 ### 1. Google Cloud: OAuth mijozini yaratish
-1. <https://console.cloud.google.com> → yangi loyiha yarating (masalan, `legaledu`).
+1. <https://console.cloud.google.com> → yangi loyiha yarating (masalan, `kiberlex`).
 2. **Google Auth Platform → Branding** (yoki *OAuth consent screen*): ilova nomi,
    yordam pochtasi. **Audience** boʻlimida *External* turini tanlang. Agar
    universitetingizda Google Workspace boʻlsa, *Internal* turini tanlash mumkin:
    shunda faqat universitet akkauntlari kira oladi.
 3. **Clients → Create client → Web application**:
    - *Authorized JavaScript origins*: saytingiz manzili, masalan
-     `https://legaledu-manager.vercel.app`
+     `https://kiberlex.vercel.app`
    - *Authorized redirect URIs*: `https://<PROJECT-REF>.supabase.co/auth/v1/callback`
      (aniq manzil Supabase'dagi Google sozlamasida koʻrsatiladi)
 4. **Client ID** va **Client secret** ni nusxalab oling. Secret'ni hech kimga
@@ -28,8 +28,8 @@ Menyu nomlari Google va Supabase interfeysida biroz farq qilishi mumkin.
 1. Supabase → loyihangiz → **Authentication → Sign In / Providers → Google** →
    *Enable*. Client ID va Client secret ni kiriting → *Save*.
 2. **Authentication → URL Configuration**:
-   - *Site URL*: `https://legaledu-manager.vercel.app` (oʻz manzilingiz)
-   - *Redirect URLs*: `https://legaledu-manager.vercel.app/auth/callback`
+   - *Site URL*: `https://kiberlex.vercel.app` (oʻz manzilingiz)
+   - *Redirect URLs*: `https://kiberlex.vercel.app/auth/callback`
 3. SQL Editor'da `supabase/migrations/20261203000005_mini_tests_integrity_google.sql`
    faylini ishga tushiring (agar hali ishga tushirilmagan boʻlsa).
 
@@ -39,7 +39,7 @@ Menyu nomlari Google va Supabase interfeysida biroz farq qilishi mumkin.
 | Nomi | Qiymati |
 | --- | --- |
 | `AUTH_GOOGLE_ENABLED` | `true` |
-| `SITE_URL` | `https://legaledu-manager.vercel.app` |
+| `SITE_URL` | `https://kiberlex.vercel.app` |
 | `ALLOWED_EMAIL_DOMAINS` | masalan `tsul.uz` (vergul bilan bir nechta; boʻsh qolsa, har qanday pochta) |
 | `AUTH_PASSWORD_LOGIN` | `false`: faqat Google orqali kirish (ixtiyoriy) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → *service_role / secret* (mini-testlar uchun; faqat serverda) |

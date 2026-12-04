@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Toaster } from "sonner";
-import "@fontsource-variable/alegreya";
 import "@fontsource-variable/onest";
-import { PATTERN_VARS } from "@/components/art/patterns";
+import "@fontsource-variable/red-hat-mono";
+import "@fontsource-variable/unbounded";
 import { I18nProvider } from "@/components/i18n-provider";
 import { getLocale } from "@/lib/auth/server";
 import { configProblem } from "@/lib/config";
@@ -35,7 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <html lang={locale}>
         <body className="min-h-screen">
           <main id="main" className="mx-auto max-w-xl px-4 py-16">
-            <h1 className="font-serif text-2xl font-semibold">{t("setup.title")}</h1>
+            <h1 className="font-display text-2xl font-bold">{t("setup.title")}</h1>
             <p className="mt-3 text-sm">{t("setup.body")}</p>
             <p className="mt-4 rounded-md border border-danger/40 bg-danger-soft px-4 py-3 text-sm font-medium text-danger" role="alert">
               {t(`setup.${problem}`)}
@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   return (
     <html lang={locale} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
-      <body className="min-h-screen" style={PATTERN_VARS}>
+      <body className="min-h-screen">
         <I18nProvider locale={locale}>
           {children}
           <Toaster richColors closeButton position="top-right" theme={theme} />

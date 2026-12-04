@@ -1,8 +1,8 @@
 {
-  "name": "legaledu-manager",
+  "name": "kiberlex",
   "version": "1.0.0",
   "private": true,
-  "description": "LegalEdu Manager — academic work management for a university law lecturer",
+  "description": "KiberLex — cyber law teaching platform: assignments, mini-tests and grading for a university law lecturer",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -25,8 +25,9 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
-    "@fontsource-variable/alegreya": "5.3.0",
     "@fontsource-variable/onest": "5.3.1",
+    "@fontsource-variable/red-hat-mono": "5.3.0",
+    "@fontsource-variable/unbounded": "5.3.0",
     "@google/genai": "^2.30.0",
     "@hookform/resolvers": "^5.9.2",
     "@radix-ui/react-alert-dialog": "^1.2.1",
