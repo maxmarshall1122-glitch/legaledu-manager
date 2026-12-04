@@ -16,7 +16,7 @@ export function HeroPath() {
   const pathname = usePathname() ?? "/";
   return (
     <span className="caret truncate" aria-hidden="true">
-      <span className="text-[var(--signal)]">kiberlex</span>
+      <span className="text-[var(--signal)]">codecourt</span>
       <span className="opacity-60">:</span>
       {promptPath(pathname)}
     </span>

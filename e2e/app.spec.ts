@@ -10,6 +10,12 @@ async function login(page: Page, email: string) {
   await page.waitForURL(/\/(dashboard|my)$/);
 }
 
+/** The lecturer's language choice persists between tests; the newer tests are written in Uzbek. */
+async function useUzbek(page: Page) {
+  await page.getByRole("banner").getByRole("button", { name: "Oʻzbekcha" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "uz");
+}
+
 async function logout(page: Page) {
   await page.context().clearCookies({ name: "le_demo_session" });
 }
@@ -19,24 +25,27 @@ test.describe.configure({ mode: "serial" });
 test("rejects wrong password and redirects anonymous users to login", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/);
-  await page.getByLabel("Elektron pochta").fill("lecturer@demo.kiberlex.local");
+  await page.getByLabel("Elektron pochta").fill("lecturer@demo.codecourt.local");
   await page.getByLabel("Parol").fill("wrong");
   await page.getByRole("button", { name: "Kirish", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "notoʻgʻri" })).toBeVisible();
 });
 
 test("lecturer: Uzbek by default, every navigation item works, language persists", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await expect(page.getByRole("heading", { level: 1, name: "Boshqaruv paneli" })).toBeVisible();
   await expect(page.getByText("Demo rejim")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first();
-  const items = ["Talabalar", "Guruhlar", "Fanlar", "Topshiriqlar", "Topshirilgan ishlar", "Baholash va fikr-mulohaza", "Mini-testlar", "Halollik", "Oʻquv materiallari", "Hisobotlar", "Qoʻllanma", "Sozlamalar", "Boshqaruv paneli"];
+  const items = ["Talabalar", "Guruhlar", "Fanlar", "Topshiriqlar", "Topshirilgan ishlar", "Baholash va fikr-mulohaza", "Mini-testlar", "Debatlar", "AI yordamchi", "Halollik", "Oʻquv materiallari", "Hisobotlar", "Qoʻllanma", "Sozlamalar", "Boshqaruv paneli"];
   for (const name of items) {
-    await nav.getByRole("link", { name }).click();
+    const link = nav.getByRole("link", { name });
+    const href = await link.getAttribute("href");
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.getByText("Xatolik yuz berdi")).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
@@ -44,7 +53,7 @@ test("lecturer: Uzbek by default, every navigation item works, language persists
 });
 
 test("lecturer: add a student, duplicate ID is rejected, search finds them", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/students");
   await page.getByRole("button", { name: "Add student" }).click();
   const dialog = page.getByRole("dialog");
@@ -68,7 +77,7 @@ test("lecturer: add a student, duplicate ID is rejected, search finds them", asy
 });
 
 test("lecturer: create and publish an assignment for LAW-101", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/assignments/new");
   await page.getByLabel("Title").fill("E2E fictional essay");
   await page.getByLabel("Assignment language").selectOption("en");
@@ -82,7 +91,7 @@ test("lecturer: create and publish an assignment for LAW-101", async ({ page }) 
 });
 
 test("student: sees the assignment, uploads a file; cannot open staff pages", async ({ page }) => {
-  await login(page, "student1@demo.kiberlex.local");
+  await login(page, "student1@demo.codecourt.local");
   await expect(page).toHaveURL(/\/my$/);
   await page.getByRole("link", { name: "E2E fictional essay" }).click();
   const pledge = page.getByRole("checkbox", { name: /mustaqil|independently/ });
@@ -107,7 +116,7 @@ test("student: sees the assignment, uploads a file; cannot open staff pages", as
 });
 
 test("lecturer: grades the submission with rubric, approves; student sees the final score", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/grading");
   await page.getByRole("row", { name: /E2E fictional essay/ }).getByRole("link", { name: "Grade" }).click();
   await expect(page.getByText("Live AI review is disabled")).toBeVisible();
@@ -124,17 +133,17 @@ test("lecturer: grades the submission with rubric, approves; student sees the fi
   await expect(page.getByText("Instructor-approved evaluation")).toBeVisible();
 
   await logout(page);
-  await login(page, "student1@demo.kiberlex.local");
+  await login(page, "student1@demo.codecourt.local");
   await page.getByRole("link", { name: "E2E fictional essay" }).click();
   await expect(page.getByText("Solid fictional work.")).toBeVisible();
   await expect(page.getByText(/87/).first()).toBeVisible();
 });
 
 test("reports export CSV and dark theme / mobile navigation work", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/reports?type=grades");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Export CSV" }).click()]);
-  expect(download.suggestedFilename()).toMatch(/kiberlex-grades-.*\.csv/);
+  expect(download.suggestedFilename()).toMatch(/codecourt-grades-.*\.csv/);
 
   await page.getByRole("button", { name: "Toggle dark theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -148,7 +157,7 @@ test("reports export CSV and dark theme / mobile navigation work", async ({ page
 });
 
 test("settings: the backend check says plainly that demo mode has no real backend", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/settings");
   await page.getByRole("button", { name: /^(Check the backend|Backendni tekshirish)$/ }).click();
   await expect(page.getByText(/^(Demo mode: no real backend is connected|Demo rejim: haqiqiy backend ulanmagan)/)).toBeVisible();
@@ -156,7 +165,7 @@ test("settings: the backend check says plainly that demo mode has no real backen
 });
 
 test("student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result", async ({ page }) => {
-  await login(page, "student1@demo.kiberlex.local");
+  await login(page, "student1@demo.codecourt.local");
   await expect(page.getByText(/Hozir 1 ta mini-test ochiq/)).toBeVisible();
   await page.getByRole("navigation", { name: "Asosiy navigatsiya" }).first().getByRole("link", { name: "Mening testlarim" }).click();
   await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
@@ -189,7 +198,7 @@ test("student: mini-test — rules, one question at a time, a violation cancels 
 });
 
 test("lecturer: sees the attempt and the violation log; unlocks a locked student", async ({ page }) => {
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   await page.goto("/tests");
   await page.getByRole("link", { name: /Kiberhuquq: 1-mini-test/ }).click();
   await page.getByRole("link", { name: /^(Results|Natijalar)$/ }).click();
@@ -225,7 +234,7 @@ test("demo Google sign-in: unknown emails are refused; first sign-in links a fic
 
 test("command palette: Ctrl+K opens it, arrows and Enter jump to a section, search falls back", async ({ page }) => {
   await logout(page);
-  await login(page, "lecturer@demo.kiberlex.local");
+  await login(page, "lecturer@demo.codecourt.local");
   const box = page.getByRole("combobox", { name: /Boʻlim, amal yoki qidiruv|Section, action or search/ });
   // the shortcut is handled once the page has hydrated: retry the key press until the palette is up
   await expect(async () => {
@@ -245,4 +254,81 @@ test("command palette: Ctrl+K opens it, arrows and Enter jump to a section, sear
   await box.fill("Aziza");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/search\?q=Aziza$/);
+});
+
+test("student: motivational quotes are shown and a presentation link (Canva) can be handed in without a file", async ({ page }) => {
+  await login(page, "student2@demo.codecourt.local");
+  // quote strip under the header, the quote card and the bottom ticker
+  await expect(page.getByText("Bugungi iqtibos").or(page.getByText("Quote for this visit")).first()).toBeVisible();
+  await expect(page.locator(".quote-ticker")).toBeVisible();
+  await page.getByRole("link", { name: /Administrative procedure reform/ }).click();
+  const url = page.locator('input[name="link_url"]').first();
+  await url.fill("javascript:alert(1)");
+  await page.getByRole("checkbox", { name: /mustaqil|independently/ }).check();
+  await page.getByRole("button", { name: /^(Upload|Yuklash)$/ }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /https/ })).toBeVisible();
+  await url.fill("https://www.canva.com/design/E2E-FICTIONAL/view");
+  await page.locator('input[name="link_title"]').first().fill("Mening taqdimotim");
+  await page.getByRole("button", { name: /^(Upload|Yuklash)$/ }).click();
+  await expect(page.getByText(/Submission uploaded\.|Ish yuklandi\./)).toBeVisible();
+  const link = page.getByRole("link", { name: /Mening taqdimotim/ });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  await expect(link).toHaveAttribute("target", "_blank");
+});
+
+test("debates: the lecturer posts a motion in class, a student takes a side and argues, then everyone votes", async ({ page, browser, baseURL }) => {
+  // Two people at once, each signed in once, in separate browsers.
+  await login(page, "lecturer@demo.codecourt.local");
+  const studentContext = await browser.newContext({ baseURL, locale: "uz-UZ" });
+  const student = await studentContext.newPage();
+  await login(student, "student1@demo.codecourt.local");
+
+  await page.goto("/debates");
+  await useUzbek(page);
+  await page.getByRole("button", { name: "Yangi debat" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/Debat mavzusi/).fill("E2E: shifrlangan xabarlarga davlat kirishi taqiqlansin");
+  await dialog.getByRole("checkbox", { name: /LAW-101/ }).check();
+  await dialog.getByRole("button", { name: "Debat yaratish" }).click();
+  await page.waitForURL(/\/debates\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Ochiq", { exact: true }).first()).toBeVisible();
+
+  await student.goto("/my/debates");
+  await student.getByRole("link", { name: /E2E: shifrlangan/ }).click();
+  await student.getByRole("button", { name: "Tarafdor", exact: true }).click();
+  await expect(student.getByText(/Sizning tomoningiz: Tarafdor/)).toBeVisible();
+  await student.getByLabel(/tomoni uchun dalilingiz/).fill("Shifrlash — har bir fuqaroning xavfsizligi; zaif nuqta hammaga xavf soladi.");
+  await student.getByRole("button", { name: "Yuborish" }).click();
+  await expect(student.getByText("Shifrlash — har bir fuqaroning xavfsizligi", { exact: false })).toBeVisible();
+
+  // the lecturer's board refreshes by itself and shows the argument with the author's name
+  await expect(page.getByText("Shifrlash — har bir fuqaroning xavfsizligi", { exact: false })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Ovoz berishni boshlash" }).click();
+  await expect(page.getByText("Ovoz berish", { exact: true }).first()).toBeVisible();
+  const boardUrl = page.url();
+  await page.goto(boardUrl + "/live");
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  await student.reload();
+  await student.getByRole("button", { name: "Qarshi", exact: true }).click();
+  await expect(student.getByRole("button", { name: "Qarshi", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await studentContext.close();
+});
+
+test("AI assistant: without a server key it says so honestly and gives no fake answers", async ({ page }) => {
+  await login(page, "student1@demo.codecourt.local");
+  await page.goto("/assistant");
+  await expect(page.getByText("AI yordamchi hali yoqilmagan")).toBeVisible();
+  await expect(page.getByLabel("Savolingizni yozing…")).toBeDisabled();
+  await expect(page.getByText(/CodeCourt bu suhbatni saqlamaydi/)).toBeVisible();
+  await logout(page);
+  await login(page, "lecturer@demo.codecourt.local");
+  await page.goto("/assistant");
+  await useUzbek(page);
+  await expect(page.getByText(/ANTHROPIC_API_KEY/)).toBeVisible();
+  // the debates page offers motion ideas through the assistant
+  await page.goto("/debates");
+  await page.getByRole("link", { name: "AI dan mavzu gʻoyalari" }).click();
+  await expect(page.getByLabel("Savolingizni yozing…")).toHaveValue(/munozara mavzusini taklif qil/);
 });

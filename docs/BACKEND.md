@@ -36,7 +36,7 @@ Server kodida nimalar bor:
 ### 1-qadam. Supabase loyihasini yarating
 
 1. <https://supabase.com> → **New project**.
-2. Nomi: masalan `kiberlex`. **Database password** ni xavfsiz joyga yozib qoʻying.
+2. Nomi: masalan `codecourt`. **Database password** ni xavfsiz joyga yozib qoʻying.
 3. Region: universitetingiz talablariga mos (masalan Yevropa — Frankfurt).
 4. Reja: sinab koʻrish uchun **Free**, haqiqiy darslar uchun **Pro** (Free
    loyiha bir hafta ishlatilmasa toʻxtatib qoʻyiladi; narxni supabase.com/pricing
@@ -140,6 +140,29 @@ Nimalar tekshiriladi va muammo boʻlsa nima qilish kerak:
 - Ishlab turgan loyihada `setup.sql` ni **qayta ishga tushirmang**: faqat yangi
   `supabase/migrations/…` faylini SQL Editor’da ishga tushiring (yoki
   `npx supabase db push`).
+- **Debatlar va taqdimot havolalari (2026-dekabr):** agar bazangiz bu
+  yangilanishdan oldin yaratilgan boʻlsa, SQL Editor’da faqat
+  `supabase/migrations/20261204000006_links_debates.sql` faylini bir marta
+  ishga tushiring. U `submission_links` va beshta debat jadvalini RLS
+  qoidalari bilan yaratadi. Yangi loyiha uchun `setup.sql` da bu allaqachon bor.
+- Talabalar debatda kursdoshlari ismini (“Aziza T.”) va yopilgandan keyin
+  ovozlar natijasini koʻrishi uchun serverda `SUPABASE_SERVICE_ROLE_KEY`
+  oʻrnatilgan boʻlishi kerak (mini-testlar uchun ham shu kalit kerak). Kalit
+  boʻlmasa, talaba debatni koʻradi va qatnashadi, lekin ismlar va natijalar
+  oʻrniga izoh chiqadi.
+
+## 4a. AI yordamchini yoqish (ixtiyoriy)
+
+1. https://console.anthropic.com da API kalit oling (yoki Google AI Studio’da
+   Gemini kaliti).
+2. Vercel → Settings → Environment Variables boʻlimiga `ANTHROPIC_API_KEY`
+   (yoki `GEMINI_API_KEY`) ni qoʻshing va qayta deploy qiling. Kalitni kodga,
+   GitHub’ga yoki chatga **yozmang**.
+3. Ixtiyoriy sozlamalar: `AI_ASSISTANT_FOR_STUDENTS=false` — talabalar uchun
+   oʻchirish (masalan, imtihon haftasida); `AI_ASSISTANT_DAILY_LIMIT=40` —
+   bir foydalanuvchi uchun kunlik savollar soni; `AI_ASSISTANT_PROVIDER=gemini`
+   — ikkala kalit boʻlsa, Gemini’ni tanlash.
+4. Kalit boʻlmasa, sahifa buni ochiq aytadi va soxta javob bermaydi.
 - Dasturchi uchun: yangi migratsiyadan keyin `npm run db:bundle` — u
   `setup.sql` ni yangilaydi (test buni tekshiradi).
 

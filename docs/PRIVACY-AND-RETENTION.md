@@ -1,6 +1,6 @@
 # Privacy, data retention and deletion
 
-This guide helps you configure KiberLex to meet your institution's
+This guide helps you configure CodeCourt to meet your institution's
 privacy and data-retention requirements. It is not legal advice — confirm the
 settings with your data-protection officer (e.g. against Uzbekistan's Law on
 Personal Data and your university's policies).
@@ -13,6 +13,9 @@ Personal Data and your university's policies).
 | Submissions and files (+ SHA-256 hash, upload time, version) | Assessment and evidence of submission | Private bucket, no public URLs |
 | Reviews, rubric scores, feedback, grade history | Assessment record | Grade history is append-only |
 | AI suggestions (incl. raw response) | Optional lecturer assistance | Staff-only; only anonymised text sent to providers |
+| Submission links (URL, title, provider, who added it) | Online presentations (Canva, Google Slides…) handed in with the work | https only; visible to the student who added them and to staff; the linked page itself stays with its provider and its sharing settings |
+| Debates: participation (side), arguments, votes | Classroom debates | Classmates see short names (“Aziza T.”) and arguments, never who voted for what; vote totals only after closing; staff can hide an argument |
+| AI assistant conversations | Help for students and staff | **Not stored.** Kept only in the browser tab; sent to the configured provider to generate the answer, without name, email or student ID and with common identifiers (emails, phones, passport and personal numbers) removed |
 | Audit log (actor, action, record id, small details) | Accountability for grade changes and file access | No document contents |
 | Staff/student accounts (email, name, role, language) | Authentication | Managed by Supabase Auth |
 

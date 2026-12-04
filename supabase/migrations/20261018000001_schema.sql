@@ -1,4 +1,4 @@
--- KiberLex — core schema
+-- CodeCourt — core schema
 -- Mirrors src/lib/types.ts and src/lib/db/schema-meta.ts (keep them in sync; tests/db verifies this).
 
 create extension if not exists pgcrypto;

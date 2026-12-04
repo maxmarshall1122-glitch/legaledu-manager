@@ -18,9 +18,9 @@ let seed: Snapshot;
 
 const LOAD_ORDER: TableName[] = [
   "groups", "students", "group_memberships", "subjects", "subject_groups", "assignments", "assignment_groups",
-  "rubric_criteria", "submissions", "submission_files", "ai_suggestions", "reviews", "rubric_scores", "feedback",
+  "rubric_criteria", "submissions", "submission_files", "submission_links", "ai_suggestions", "reviews", "rubric_scores", "feedback",
   "grade_history", "teaching_materials", "academic_terms", "tests", "test_groups", "test_questions", "test_attempts",
-  "test_attempt_items", "test_violations", "audit_logs",
+  "test_attempt_items", "test_violations", "debates", "debate_groups", "debate_participants", "debate_arguments", "debate_votes", "audit_logs",
 ];
 
 async function insertRows(table: TableName, rows: Record<string, unknown>[]) {
@@ -269,6 +269,79 @@ describe.runIf(Boolean(process.env.TEST_DATABASE_URL) || fs.existsSync("/usr/lib
     } finally {
       await db.query("rollback");
     }
+  });
+
+  it("submission links: students see and add links only on their own submissions, https only", async () => {
+    const sid = student1Id();
+    expect(seed.submission_links.length).toBeGreaterThan(0);
+    const mine = await as(DEMO_IDS.student1, () => q("select l.submission_id from public.submission_links l"));
+    const own = new Set(seed.submissions.filter((s) => s.student_id === sid).map((s) => s.id));
+    expect(mine.every((l) => own.has(l.submission_id))).toBe(true);
+    const lecturerView = await as(DEMO_IDS.lecturer, () => q("select id from public.submission_links"));
+    expect(lecturerView.length).toBe(seed.submission_links.length);
+    const ownSub = seed.submissions.find((s) => s.student_id === sid)!;
+    const otherSub = seed.submissions.find((s) => s.student_id !== sid)!;
+    const add = (sub: string, url: string, by = DEMO_IDS.student1) =>
+      as(DEMO_IDS.student1, () => q("insert into public.submission_links (submission_id, version, url, provider, added_by) values ($1, 1, $2, 'canva', $3) returning id", [sub, url, by]));
+    expect(await add(ownSub.id, "https://www.canva.com/design/own/view")).toHaveLength(1);
+    await expect(add(otherSub.id, "https://www.canva.com/design/x/view")).rejects.toThrow(/row-level security/);
+    await expect(add(ownSub.id, "https://www.canva.com/design/x/view", DEMO_IDS.lecturer)).rejects.toThrow(/row-level security/);
+    await expect(add(ownSub.id, "javascript:alert(1)//aaaaa")).rejects.toThrow(/check constraint/);
+    await expect(add(ownSub.id, "http://www.canva.com/design/x")).rejects.toThrow(/check constraint/);
+    // students cannot edit or remove links once handed in
+    const updated = await as(DEMO_IDS.student1, () => q("update public.submission_links set url = 'https://evil.example/x' returning id"));
+    expect(updated).toHaveLength(0);
+  });
+
+  it("debates: students see their groups' debates (never drafts) and only their own sides and votes", async () => {
+    const sid = student1Id();
+    const visible = await as(DEMO_IDS.student1, () => q("select status from public.debates order by status"));
+    expect(visible.map((r) => r.status)).toEqual(["closed", "open"]);
+    expect((await as(DEMO_IDS.lecturer, () => q("select id from public.debates"))).length).toBe(seed.debates.length);
+    const parts = await as(DEMO_IDS.student1, () => q("select student_id from public.debate_participants"));
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.every((p) => p.student_id === sid)).toBe(true);
+    const votes = await as(DEMO_IDS.student1, () => q("select student_id from public.debate_votes"));
+    expect(votes.every((v) => v.student_id === sid)).toBe(true);
+    const args = await as(DEMO_IDS.student1, () => q("select debate_id from public.debate_arguments"));
+    const visibleIds = new Set(seed.debates.filter((d) => d.status === "open" || d.status === "closed").filter((d) => seed.debate_groups.some((g) => g.debate_id === d.id && g.group_id === seed.groups.find((x) => x.name === "LAW-101")!.id)).map((d) => d.id));
+    expect(args.length).toBeGreaterThan(0);
+    expect(args.every((a) => visibleIds.has(a.debate_id))).toBe(true);
+    expect(await as(null, () => q("select * from public.debates")).catch((e) => String(e))).toMatch(/permission denied/);
+  });
+
+  it("debates: a student joins only open debates, argues only for their own side, and votes only while voting", async () => {
+    const sid = student1Id();
+    const open = seed.debates.find((d) => d.status === "open")!;
+    const closed = seed.debates.find((d) => d.status === "closed")!;
+    const voting = seed.debates.find((d) => d.status === "voting")!;
+    const run = (sql: string, params: unknown[]) => as(DEMO_IDS.student1, async () => q(sql, params));
+    // joining: own row only, never "assigned by lecturer", never a closed debate
+    await expect(run("insert into public.debate_participants (debate_id, student_id, side, assigned_by_lecturer) values ($1, $2, 'pro', true)", [open.id, sid])).rejects.toThrow(/row-level security/);
+    await expect(run("insert into public.debate_participants (debate_id, student_id, side) values ($1, $2, 'pro')", [closed.id, sid])).rejects.toThrow(/row-level security/);
+    const other = seed.students.find((s) => s.student_code === "DEMO-24-0005")!;
+    await expect(run("insert into public.debate_participants (debate_id, student_id, side) values ($1, $2, 'pro')", [open.id, other.id])).rejects.toThrow(/row-level security/);
+    // within one transaction: join "pro", then try to argue for "con" and to vote while the debate is open
+    await as(DEMO_IDS.student1, async () => {
+      await q("insert into public.debate_participants (debate_id, student_id, side) values ($1, $2, 'pro')", [open.id, sid]);
+      const ok = await q("insert into public.debate_arguments (debate_id, student_id, side, body) values ($1, $2, 'pro', 'An argument for my own side') returning id", [open.id, sid]);
+      expect(ok).toHaveLength(1);
+      await q("savepoint s1");
+      await expect(q("insert into public.debate_arguments (debate_id, student_id, side, body) values ($1, $2, 'con', 'For the other side')", [open.id, sid])).rejects.toThrow(/row-level security/);
+      await q("rollback to savepoint s1");
+      await expect(q("insert into public.debate_arguments (debate_id, student_id, side, body, highlighted) values ($1, $2, 'pro', 'Self-highlighted', true)", [open.id, sid])).rejects.toThrow(/row-level security/);
+      await q("rollback to savepoint s1");
+      await expect(q("insert into public.debate_votes (debate_id, student_id, side) values ($1, $2, 'pro')", [open.id, sid])).rejects.toThrow(/row-level security/);
+      await q("rollback to savepoint s1");
+      // moderation fields stay with the lecturer
+      const touched = await q("update public.debate_arguments set highlighted = true returning id");
+      expect(touched).toHaveLength(0);
+    });
+    // student1 (LAW-101) cannot vote in LAW-102's debate; student2 can
+    await expect(run("insert into public.debate_votes (debate_id, student_id, side) values ($1, $2, 'pro')", [voting.id, sid])).rejects.toThrow(/row-level security/);
+    const s2 = seed.students.find((s) => s.profile_id === DEMO_IDS.student2)!.id;
+    const v = await as(DEMO_IDS.student2, () => q("insert into public.debate_votes (debate_id, student_id, side) values ($1, $2, 'con') returning id", [voting.id, s2]));
+    expect(v).toHaveLength(1);
   });
 
   it("deleting a student cascades to their submissions, reviews and grade history", async () => {

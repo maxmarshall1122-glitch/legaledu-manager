@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   Sun,
   SunMoon,
+  Swords,
+  Bot,
   Users,
   X,
 } from "lucide-react";
@@ -33,6 +35,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTra
 import { setLocaleAction, setThemeAction, signOutAction } from "@/app/actions/session";
 import { BrandMark, Wordmark } from "./art/brand";
 import { CommandPalette, type Command } from "./command-palette";
+import { QuoteStrip, QuoteTicker, useQuotesAllowed } from "./quotes";
 import { useI18n } from "./i18n-provider";
 import { buttonClass, cn } from "./ui";
 
@@ -52,6 +55,8 @@ const ICONS = {
   tests: ClipboardList,
   integrity: ShieldCheck,
   guide: HelpCircle,
+  debates: Swords,
+  assistant: Bot,
 } as const;
 
 export interface NavItem {
@@ -247,15 +252,20 @@ export function AppShell({
   user,
   demo,
   theme,
+  quoteStart,
   children,
 }: {
   nav: NavItem[];
   user: { name: string; role: string };
   demo: boolean;
   theme: "light" | "dark";
+  /** Students: index of the first motivational quote (random per visit). */
+  quoteStart?: number;
   children: React.ReactNode;
 }) {
   const { t, locale } = useI18n();
+  const quotesAllowed = useQuotesAllowed();
+  const qs = quotesAllowed ? quoteStart : undefined;
   const router = useRouter();
   const mac = useIsMac();
   const [open, setOpen] = useState(false);
@@ -300,7 +310,7 @@ export function AppShell({
   const onSearch = useCallback((q: string) => router.push(`/search?q=${encodeURIComponent(q)}`), [router]);
 
   return (
-    <div className="app-bg min-h-screen">
+    <div className={cn("app-bg min-h-screen", qs !== undefined && "has-ticker")}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:px-3 focus:py-2">
         {t("app.skipToContent")}
       </a>
@@ -384,11 +394,13 @@ export function AppShell({
               </Dropdown.Root>
             </div>
           </header>
+          {qs !== undefined && <QuoteStrip start={qs + 1} />}
         </div>
         <main id="main" className="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8 lg:pl-0 lg:pr-6">
           {children}
         </main>
       </div>
+      {qs !== undefined && <QuoteTicker start={qs + 2} />}
     </div>
   );
 }

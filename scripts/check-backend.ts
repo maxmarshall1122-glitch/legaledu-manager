@@ -1,5 +1,5 @@
 /**
- * Checks a live Supabase backend for KiberLex:
+ * Checks a live Supabase backend for CodeCourt:
  *
  *   npm run backend:check
  *

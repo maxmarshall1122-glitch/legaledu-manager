@@ -38,17 +38,18 @@ export async function getGradingData(ctx: Ctx, submissionId: string) {
   requireStaff(ctx);
   const submission = await mustGet(ctx, "submissions", submissionId);
   const assignment = await mustGet(ctx, "assignments", submission.assignment_id);
-  const [criteria, review, files, suggestions, student, subject] = await Promise.all([
+  const [criteria, review, files, links, suggestions, student, subject] = await Promise.all([
     ctx.repo.list("rubric_criteria", { eq: { assignment_id: assignment.id }, order: { column: "position" } }),
     currentReview(ctx, submission),
     ctx.repo.list("submission_files", { eq: { submission_id: submission.id, version: submission.current_version } }),
+    ctx.repo.list("submission_links", { eq: { submission_id: submission.id, version: submission.current_version } }),
     ctx.repo.list("ai_suggestions", { eq: { submission_id: submission.id }, order: { column: "created_at", ascending: false } }),
     ctx.repo.get("students", submission.student_id),
     ctx.repo.get("subjects", assignment.subject_id),
   ]);
   const scores = review ? await ctx.repo.list("rubric_scores", { eq: { review_id: review.id } }) : [];
   const feedback = review ? (await ctx.repo.list("feedback", { eq: { review_id: review.id } }))[0] ?? null : null;
-  return { submission, assignment, criteria, review, scores, feedback, files, suggestions, student, subject };
+  return { submission, assignment, criteria, review, scores, feedback, files, links, suggestions, student, subject };
 }
 
 function parseReview(input: ReviewInput): ReviewData {

@@ -1,13 +1,18 @@
-# KiberLex
+# CodeCourt
 
-**KiberLex** (*kiber* + *lex*, “cyber law”) is a teaching platform for a
+**CodeCourt** (code + court: where cyber law is argued) is a teaching platform for a
 university cyber-law lecturer: students and groups,
 six subject areas, assignments with rubrics, electronic submissions, grading
 and feedback with revision tracking, **server-side 40-point mini-tests with
 anti-cheating rules (including kazus questions) and a "one test every 3 weeks"
-plan**, academic-integrity checks, teaching materials, reports/exports,
-optional AI-assisted review (Anthropic Claude / Google Gemini), sign-in with
-email/password or **Google**, and a full **Uzbek (default) / English** interface.
+plan**, **classroom debates** (the lecturer posts a motion during the lesson,
+students take sides, argue, rebut and vote), presentation uploads with
+**Canva / Google Slides / Prezi links**, an **AI assistant** for students and
+the lecturer, rotating **motivational quotes** (Uzbek, Russian, English and
+famous jurists) for students, academic-integrity checks, teaching materials,
+reports/exports, optional AI-assisted review (Anthropic Claude / Google
+Gemini), sign-in with email/password or **Google**, and a full
+**Uzbek (default) / English** interface.
 
 > **Two modes.** With Supabase configured, the app uses PostgreSQL, Supabase
 > Auth and a private Storage bucket, protected by row-level security. Without
@@ -28,10 +33,10 @@ Sign in with a fictional account (password `demo-2026`, override with `DEMO_PASS
 
 | Account | Role |
 |---|---|
-| `lecturer@demo.kiberlex.local` | Lecturer |
-| `admin@demo.kiberlex.local` | Administrator |
-| `student1@demo.kiberlex.local` | Student (group LAW-101) |
-| `student2@demo.kiberlex.local` | Student (group LAW-102) |
+| `lecturer@demo.codecourt.local` | Lecturer |
+| `admin@demo.codecourt.local` | Administrator |
+| `student1@demo.codecourt.local` | Student (group LAW-101) |
+| `student2@demo.codecourt.local` | Student (group LAW-102) |
 
 All people, records, texts and grades in demo mode are invented. Reset them
 from **Settings → Reset demo data**, or `npm run demo:reset`.
@@ -52,13 +57,16 @@ testlarim / My tests** and take the open Cyber Law test. As the lecturer, see
 | Groups | CRUD, membership management, linked subjects. |
 | Subjects | Six predefined (Cyber Law; English Language and Legal English; Judicial Power; Administrative Law; Financial Law; Criminal Law) plus custom; bilingual names/descriptions, assigned groups, assignments, materials and statistics. |
 | Assignments | Draft → publish → archive; target groups, language (uz/en, independent of UI), type, issue date, deadline, max score, editable weighted rubric (default 25/20/20/15/10/10), reference materials, bilingual templates, student-view preview, per-student progress matrix. |
-| Submissions | PDF/DOCX/PPTX/TXT, multiple files, server-side validation (extension, MIME, file signature, zip-bomb and macro checks, size/count limits), versioned resubmissions (earlier versions kept), late flag, safe preview (sandboxed PDF / extracted text), access-controlled downloads, follow-up notes. |
+| Submissions | PDF/DOCX/PPTX/TXT, multiple files, plus up to 5 **https links** to an online presentation or document (Canva, Google Slides/Docs/Drive, PowerPoint/OneDrive, Prezi, Gamma, Figma, YouTube…; a file *or* a link is required; links are validated server-side: https only, no IP addresses, local hosts, credentials or non-standard ports; opened with `noopener noreferrer`), multiple files, server-side validation (extension, MIME, file signature, zip-bomb and macro checks, size/count limits), versioned resubmissions (earlier versions kept), late flag, safe preview (sandboxed PDF / extracted text), access-controlled downloads, follow-up notes. |
 | Grading | Rubric scores with live, validated total; per-criterion comments; strengths, improvements, student feedback (bilingual templates); draft → approve / request revision with deadline; manual final override with mandatory reason; change approved grades with reason; full grade history + audit log. |
 | AI review | Optional Claude/Gemini suggestion per submission, stored separately as a *pending suggestion*; copy into the form, edit, approve or reject. Never auto-grades, never shown to students, no plagiarism/AI-authorship verdicts. |
 | Materials | Files or https links per subject/assignment; staff-only or student-visible. |
 | Reports | Assignment register, submission status, outstanding work, grade summary, per-student progress, subject performance; filters by subject/group/assignment/status/date; CSV and Excel-compatible (UTF-8 BOM) exports with formula-injection protection. Missing data shows as “—”/empty, never 0. |
 | Search | Global search across student IDs/names, assignments, subjects and filenames — limited to what the user may see. |
-| Student portal | Published assignments for the student's groups, instructions, materials, upload/resubmit, own files, released feedback and approved scores only. |
+| Student portal | Published assignments for the student's groups, instructions, materials, upload/resubmit, own files and links, released feedback and approved scores only. |
+| Debates | The lecturer posts a motion in class (16 ready-made cyber-law motions, or their own), picks groups, side names and the speaking time, and opens it. Students choose a side (or the lecturer deals sides at random, balanced), post arguments and rebuttals to the other side; the lecturer stars strong points and hides off-topic ones; then voting, then results. A projector view (**Jonli ekran**) shows the motion, a speaker timer, the vote bar and both columns, refreshing itself. Classmates appear as “Aziza T.”; vote totals reach students only after closing. |
+| AI assistant | **AI yordamchi** for students (explains, helps prepare debates and checks the logic of the student's own argument; does not write graded work; paused during a running mini-test) and for the lecturer (debate motions, case studies, explanations, rubric ideas). Server-side only (no keys in the browser), nothing stored, common personal identifiers (emails, phone, passport and personal numbers) removed before sending, per-minute and daily limits; without a configured key it says so instead of answering. |
+| Motivation | On every visit a student sees a rotating quote strip under the header, a “quote for this visit” card and a slow ticker at the bottom: jurists (Lessig, Lincoln, Holmes, Brandeis, Ginsburg, Mandela, Cicero, Ulpian…), Uzbek and Russian proverbs and CodeCourt's own lines about effort and competition, each with an Uzbek/English translation. Pausable, respects reduced motion, hidden during tests and in print. |
 | Mini-tests | 40-point tests per subject and group: single/multiple/true-false questions, **kazus** (case) questions graded automatically or written answers graded by the lecturer; random draw per topic, shuffled options, one question at a time from the server, server-side timing, forward-only; violations (tab/window switch, fullscreen exit, reload, second window, devtools/screenshot/print keys) cancel the attempt → restart → lock after N; reading lens and watermark; results, CSV export, unlock/retake, release of results; JSON import (including the earlier HTML test format). See [docs/MINI-TESTS.md](docs/MINI-TESTS.md). |
 | 3-week plan | Semester split into 21-day windows; grid of done / planned / due / missed per subject and group; one click creates 40-point drafts; dashboard warnings. |
 | Integrity | Honour pledge before every student upload; similarity indicators (MinHash over extracted text) within an assignment and byte-identical files across assignments; staff-only, never a verdict. |

@@ -2,7 +2,7 @@
 # Data lives on the instance's temporary disk and resets on restart/redeploy.
 services:
   - type: web
-    name: kiberlex-demo
+    name: codecourt-demo
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build

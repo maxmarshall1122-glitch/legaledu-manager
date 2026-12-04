@@ -1,8 +1,8 @@
 {
-  "name": "kiberlex",
+  "name": "codecourt",
   "version": "1.0.0",
   "private": true,
-  "description": "KiberLex — cyber law teaching platform: assignments, mini-tests and grading for a university law lecturer",
+  "description": "CodeCourt — cyber law teaching platform: assignments, mini-tests and grading for a university law lecturer",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

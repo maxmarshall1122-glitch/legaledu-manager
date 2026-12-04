@@ -1,6 +1,6 @@
 import { cn } from "@/lib/cn";
 
-/** Ink tile with bevelled corners: the KiberLex silhouette. */
+/** Ink tile with bevelled corners: the CodeCourt silhouette. */
 export const LOGO_TILE = "M0 0H38L48 10V48H10L0 38Z";
 
 /**
@@ -22,14 +22,20 @@ export function BrandMark({ className, size = 40 }: { className?: string; size?:
   );
 }
 
-/** "Kiber" + "Lex", the second half in the signal colour. */
-export function Wordmark({ name, className, lexClassName }: { name: string; className?: string; lexClassName?: string }) {
-  const i = name.toLowerCase().lastIndexOf("lex");
+/** Index where the second word of a CamelCase name starts ("CodeCourt" → 4), or -1. */
+export function wordmarkSplit(name: string): number {
+  for (let i = name.length - 1; i > 0; i--) if (/\p{Lu}/u.test(name[i]) && /\p{Ll}/u.test(name[i - 1])) return i;
+  return -1;
+}
+
+/** "Code" + "Court", the second half in the signal colour. */
+export function Wordmark({ name, className, accentClassName }: { name: string; className?: string; accentClassName?: string }) {
+  const i = wordmarkSplit(name);
   if (i <= 0) return <span className={cn("font-display font-bold", className)}>{name}</span>;
   return (
     <span className={cn("font-display font-bold", className)}>
       {name.slice(0, i)}
-      <span className={lexClassName ?? "text-[var(--signal)]"}>{name.slice(i)}</span>
+      <span className={accentClassName ?? "text-[var(--signal)]"}>{name.slice(i)}</span>
     </span>
   );
 }

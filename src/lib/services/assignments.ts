@@ -241,6 +241,7 @@ export async function getAssignmentForStudent(ctx: Ctx, id: string) {
   ]);
   const submission = subs[0] ?? null;
   const files = submission ? await ctx.repo.list("submission_files", { eq: { submission_id: submission.id }, order: { column: "version" } }) : [];
+  const links = submission ? await ctx.repo.list("submission_links", { eq: { submission_id: submission.id }, order: { column: "created_at" } }) : [];
   let released: { version: number; final_score: number | null; student_feedback: string | null; strengths: string | null; improvements: string | null; revision_requested: boolean; revision_deadline: string | null }[] = [];
   if (submission) {
     const reviews = await ctx.repo.list("reviews", { eq: { submission_id: submission.id } });
@@ -270,6 +271,7 @@ export async function getAssignmentForStudent(ctx: Ctx, id: string) {
     materials,
     submission,
     files,
+    links,
     released,
     status: deriveWorkStatus(assignment, true, submission),
   };

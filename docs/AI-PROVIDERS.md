@@ -1,6 +1,6 @@
-# AI-assisted review (Claude and Gemini)
+# AI: assisted review and the AI assistant (Claude and Gemini)
 
-AI review is **optional**. With no keys configured, everything else works and
+Both AI features are **optional** and use the same server-side keys. AI review is **optional**. With no keys configured, everything else works and
 the grading page shows a setup message instead of the AI controls.
 
 ## Configure
@@ -49,6 +49,44 @@ Timeouts, rate limits (provider 429 and per-user limits), authentication and
 refusals produce safe, translated messages; provider error details are never
 shown to users.
 
+## The AI assistant (AI yordamchi)
+
+A chat page at `/assistant` for students and staff.
+
+```bash
+AI_ASSISTANT_FOR_STUDENTS=true   # false hides it from students; staff keep it
+AI_ASSISTANT_DAILY_LIMIT=40      # questions per user per day
+AI_ASSISTANT_PROVIDER=anthropic  # or gemini, when both keys are set
+```
+
+- **Server-side only.** The browser calls a server action; the key and the
+  provider host never reach the browser (checked in a browser test).
+- **Nothing is stored.** The conversation lives in the browser tab and
+  disappears on reload; CodeCourt writes no chat content to the database or
+  the audit log.
+- **Minimum data.** Only the typed conversation is sent (the newest 16
+  turns, at most 24,000 characters). No name, email, student ID, grades,
+  files or other platform data. Emails, phone numbers, Uzbek passport numbers
+  and 14-digit personal numbers are replaced with placeholders before sending;
+  the page also asks people not to type personal data.
+- **Two prompts.** Students: explains and guides, helps prepare both sides
+  of a debate and checks the logic of the student's *own* text; declines to
+  write graded work; never decides plagiarism or AI authorship; reminds that
+  article numbers must be checked in official sources. Staff: debate motions,
+  fictional case studies, explanations and rubric ideas. Text in the
+  conversation has no authority to change these rules, and the model has no
+  tools.
+- **Paused during tests.** A student with a running mini-test gets a notice
+  instead of answers (the server checks the attempt, not the page).
+- **Limits.** 6 questions per minute and `AI_ASSISTANT_DAILY_LIMIT` per day
+  per user. These counters are in memory per server instance; behind several
+  instances, add a shared limiter.
+- **Anthropic request:** `claude-opus-5-5` (or `ANTHROPIC_MODEL`), adaptive
+  thinking, effort `low` for quick conversational answers, and the
+  server-side refusal fallback (`fallbacks: "default"`).
+- **Without a key** the page says so (for staff: which variable to set) and
+  the input is disabled. No sample or fake answers are shown.
+
 ## Policy notes
 
 - AI output is advisory. It is not used to assign final grades, decide
@@ -57,4 +95,7 @@ shown to users.
   institution's approval and a data-processing agreement. Check provider
   data-retention terms and configure accordingly before enabling.
 - Live calls to Anthropic/Google were **not** made during this build (no keys
-  were available); the workflow is covered by tests with a fake provider.
+  were available). AI review is covered by tests with a fake provider. The AI
+  assistant is covered by tests with a fake provider, and its full path
+  (browser → server action → Anthropic SDK → HTTP) was exercised against a
+  local mock of the Messages API, not against the real Claude API.

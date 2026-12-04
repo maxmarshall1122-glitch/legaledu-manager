@@ -27,6 +27,8 @@ export const FOREIGN_KEYS: ForeignKey[] = [
   { table: "submissions", column: "student_id", references: "students", onDelete: "cascade" },
   { table: "submission_files", column: "submission_id", references: "submissions", onDelete: "cascade" },
   { table: "submission_files", column: "uploaded_by", references: "profiles", onDelete: "set null" },
+  { table: "submission_links", column: "submission_id", references: "submissions", onDelete: "cascade" },
+  { table: "submission_links", column: "added_by", references: "profiles", onDelete: "set null" },
   { table: "reviews", column: "submission_id", references: "submissions", onDelete: "cascade" },
   { table: "reviews", column: "reviewer_id", references: "profiles", onDelete: "set null" },
   { table: "reviews", column: "approved_by", references: "profiles", onDelete: "set null" },
@@ -57,6 +59,17 @@ export const FOREIGN_KEYS: ForeignKey[] = [
   { table: "test_violations", column: "test_id", references: "tests", onDelete: "cascade" },
   { table: "test_violations", column: "student_id", references: "students", onDelete: "cascade" },
   { table: "test_violations", column: "attempt_id", references: "test_attempts", onDelete: "set null" },
+  { table: "debates", column: "subject_id", references: "subjects", onDelete: "set null" },
+  { table: "debates", column: "created_by", references: "profiles", onDelete: "set null" },
+  { table: "debate_groups", column: "debate_id", references: "debates", onDelete: "cascade" },
+  { table: "debate_groups", column: "group_id", references: "groups", onDelete: "cascade" },
+  { table: "debate_participants", column: "debate_id", references: "debates", onDelete: "cascade" },
+  { table: "debate_participants", column: "student_id", references: "students", onDelete: "cascade" },
+  { table: "debate_arguments", column: "debate_id", references: "debates", onDelete: "cascade" },
+  { table: "debate_arguments", column: "student_id", references: "students", onDelete: "cascade" },
+  { table: "debate_arguments", column: "reply_to", references: "debate_arguments", onDelete: "set null" },
+  { table: "debate_votes", column: "debate_id", references: "debates", onDelete: "cascade" },
+  { table: "debate_votes", column: "student_id", references: "students", onDelete: "cascade" },
 ];
 
 /** Unique constraints (column sets). Single-column primary key `id` is implicit. */
@@ -75,6 +88,10 @@ export const UNIQUE_KEYS: Partial<Record<TableName, string[][]>> = {
   tests: [["code"]],
   test_groups: [["test_id", "group_id"]],
   test_attempt_items: [["attempt_id", "position"]],
+  debates: [["code"]],
+  debate_groups: [["debate_id", "group_id"]],
+  debate_participants: [["debate_id", "student_id"]],
+  debate_votes: [["debate_id", "student_id"]],
 };
 
 /** Tables that carry an updated_at column. */
@@ -93,4 +110,6 @@ export const HAS_UPDATED_AT = new Set<TableName>([
   "tests",
   "test_questions",
   "test_attempts",
+  "debates",
+  "debate_participants",
 ]);

@@ -11,6 +11,8 @@ import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
 import { SubjectBanner } from "@/components/art/subject-art";
 import { subjectTheme } from "@/lib/subject-theme";
+import { QuoteCard } from "@/components/quotes";
+import { randomQuoteIndex } from "@/lib/quotes";
 
 export const generateMetadata = titled("portal.title");
 
@@ -35,6 +37,7 @@ export default async function MyAssignmentsPage() {
           </LinkButton>
         </Alert>
       )}
+      <QuoteCard start={randomQuoteIndex()} />
       {rows.length === 0 ? (
         <Card>
           <EmptyState icon={<FolderOpen className="h-10 w-10" />} title={t("portal.empty")} />

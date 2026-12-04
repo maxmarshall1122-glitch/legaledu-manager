@@ -9,7 +9,7 @@ import { cookies } from "next/headers";
 import { FileRepo } from "@/lib/db/file-repo";
 import { SupabaseRepo } from "@/lib/db/supabase-repo";
 import type { Repo } from "@/lib/db/repo";
-import { buildDemoSeed } from "@/lib/demo/seed";
+import { DEMO_SEED_VERSION, buildDemoSeed } from "@/lib/demo/seed";
 import { LocalFileStorage, SupabaseFileStorage, type FileStorage } from "@/lib/storage/storage";
 import { appMode, configProblem } from "@/lib/config";
 import { supabaseEnv } from "@/lib/env";
@@ -60,14 +60,18 @@ async function initDemo(): Promise<DemoBackend> {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const dbFile = path.join(dir, "demo-db.json");
   const storage = new LocalFileStorage(path.join(dir, "files"));
+  // Demo data written by an older version of the seed (other accounts, fewer tables) is replaced.
+  const versionFile = path.join(dir, "seed-version");
+  const current = fs.existsSync(versionFile) && fs.readFileSync(versionFile, "utf8").trim() === DEMO_SEED_VERSION;
   let repo: FileRepo;
-  if (fs.existsSync(dbFile)) {
+  if (current && fs.existsSync(dbFile)) {
     repo = new FileRepo(dbFile);
   } else {
     const seed = await buildDemoSeed(seedDate());
     fs.rmSync(path.join(dir, "files"), { recursive: true, force: true });
     await writeSeedFiles(storage, seed.files);
     repo = new FileRepo(dbFile, seed.snapshot);
+    fs.writeFileSync(versionFile, DEMO_SEED_VERSION, { mode: 0o600 });
   }
   const secretFile = path.join(dir, "session-secret");
   let secret = process.env.DEMO_SESSION_SECRET || vercelDemoSecret() || "";

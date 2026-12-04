@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FileList } from "@/components/file-list";
+import { LinkList } from "@/components/link-list";
 import { Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, WORK_STATUS_TONE } from "@/components/ui";
 import { providerStatus } from "@/lib/ai/providers";
 import { requirePageCtx } from "@/lib/auth/server";
@@ -46,7 +47,10 @@ export default async function GradePage({ params }: { params: Promise<{ id: stri
               { label: t("submissions.comment"), value: d.submission.student_comment ?? t("common.missing") },
             ]}
           />
-          <FileList t={t} locale={L} files={d.files} previewBase="/files" />
+          <div className="space-y-2">
+            <FileList t={t} locale={L} files={d.files} previewBase="/files" />
+            <LinkList t={t} links={d.links} />
+          </div>
         </CardBody>
       </Card>
       <GradingWorkspace

@@ -27,8 +27,8 @@ const LOGIN_ERRORS = new Set([
 
 /** Fictional students who have a record but no portal account yet: used to demonstrate first-time Google linking. */
 const DEMO_UNLINKED = [
-  { email: "demo-24-0002@students.demo.kiberlex.local", name: "Bekzod Aliyev (fictional)" },
-  { email: "demo-24-0007@students.demo.kiberlex.local", name: "Laziz Murodov (fictional)" },
+  { email: "demo-24-0002@students.demo.codecourt.local", name: "Bekzod Aliyev (fictional)" },
+  { email: "demo-24-0007@students.demo.codecourt.local", name: "Laziz Murodov (fictional)" },
 ];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -96,7 +96,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 font-mono text-[11px] text-muted" aria-hidden="true">
               <span className="h-2 w-2 bg-[var(--signal)]" />
               <span className="caret truncate">
-                <span className="text-[var(--signal)]">kiberlex@auth</span>:~$ {t("auth.prompt")}
+                <span className="text-[var(--signal)]">codecourt@auth</span>:~$ {t("auth.prompt")}
               </span>
             </div>
             <div className="p-5 sm:p-7">

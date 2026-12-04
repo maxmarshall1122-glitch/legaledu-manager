@@ -5,6 +5,7 @@ import type { Locale, SubmissionFile } from "@/lib/types";
 
 /** Files of one submission version, with access-controlled preview and download links. */
 export function FileList({ t, locale, files, previewBase }: { t: Translator; locale: Locale; files: SubmissionFile[]; previewBase: string }) {
+  if (files.length === 0) return null;
   return (
     <ul className="divide-y divide-border rounded-md border border-border">
       {files.map((f) => (

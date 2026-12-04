@@ -57,6 +57,12 @@ export function aiConfig() {
     timeoutMs: int("AI_TIMEOUT_SECONDS", 120, 10, 600) * 1000,
     dailyLimitPerUser: int("AI_DAILY_LIMIT", 30, 1, 1000),
     maxDocumentChars: int("AI_MAX_DOCUMENT_CHARS", 60000, 2000, 400000),
+    assistant: {
+      /** AI_ASSISTANT_FOR_STUDENTS=false hides the assistant from students (staff keep it). */
+      studentsEnabled: (process.env.AI_ASSISTANT_FOR_STUDENTS ?? "true").trim().toLowerCase() !== "false",
+      dailyLimitPerUser: int("AI_ASSISTANT_DAILY_LIMIT", 40, 1, 1000),
+      provider: process.env.AI_ASSISTANT_PROVIDER === "gemini" ? ("gemini" as const) : ("anthropic" as const),
+    },
   };
 }
 

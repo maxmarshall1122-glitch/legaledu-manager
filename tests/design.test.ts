@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { CIPHER_GLYPHS, CIPHER_TERMS, layoutTerms } from "@/components/art/cipher";
 import { BAYER8, COVER, ditherLevel, fieldValue, hash } from "@/components/art/dither";
+import { wordmarkSplit } from "@/components/art/brand";
 import { promptPath } from "@/components/art/hero-path";
 import { MOTIFS } from "@/components/art/motifs";
 import { rankCommands, scoreMatch } from "@/lib/command-search";
@@ -203,11 +204,18 @@ describe("command palette search", () => {
 /* ---------- brand ---------- */
 
 describe("brand", () => {
-  it("is called KiberLex in both languages and points at cyber law", () => {
-    expect(dictionaries.uz.app.name).toBe("KiberLex");
-    expect(dictionaries.en.app.name).toBe("KiberLex");
+  it("is called CodeCourt in both languages, an English name without “lex”, and points at cyber law", () => {
+    expect(dictionaries.uz.app.name).toBe("CodeCourt");
+    expect(dictionaries.en.app.name).toBe("CodeCourt");
+    expect(dictionaries.en.app.name).not.toMatch(/lex|pex/i);
     expect(dictionaries.uz.app.tagline).toMatch(/Kiberhuquq/);
     expect(dictionaries.en.app.tagline).toMatch(/[Cc]yber law/);
-    expect(JSON.stringify(dictionaries)).not.toMatch(/LegalEdu/);
+    expect(JSON.stringify(dictionaries)).not.toMatch(/LegalEdu|KiberLex/);
+  });
+
+  it("splits the wordmark where the second word starts", () => {
+    expect(wordmarkSplit("CodeCourt")).toBe(4);
+    expect(wordmarkSplit("Court")).toBe(-1);
+    expect(wordmarkSplit("CODE")).toBe(-1);
   });
 });

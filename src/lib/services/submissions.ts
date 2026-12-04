@@ -4,6 +4,7 @@ import { AppError, invalid, notFound } from "@/lib/errors";
 import { extractText } from "@/lib/files/extract";
 import { computeFingerprint } from "@/lib/integrity/similarity";
 import { validateUpload, type AllowedExt } from "@/lib/files/validate";
+import { checkLinks } from "@/lib/links";
 import { rateLimit } from "@/lib/rate-limit";
 import type { Submission, SubmissionFile, SubmissionStatus } from "@/lib/types";
 import { fieldErrors, followUpSchema, submissionStatusSchema } from "@/lib/validation";
@@ -89,10 +90,11 @@ export async function listSubmissions(ctx: Ctx, p: SubmissionListParams = {}) {
 export async function getSubmissionDetail(ctx: Ctx, id: string) {
   const submission = await getAuthorizedSubmission(ctx, id);
   const staff = isStaff(ctx.user);
-  const [assignment, student, files, reviews, feedback, history, criteria] = await Promise.all([
+  const [assignment, student, files, links, reviews, feedback, history, criteria] = await Promise.all([
     mustGet(ctx, "assignments", submission.assignment_id),
     ctx.repo.get("students", submission.student_id),
     ctx.repo.list("submission_files", { eq: { submission_id: id }, order: { column: "created_at" } }),
+    ctx.repo.list("submission_links", { eq: { submission_id: id }, order: { column: "created_at" } }),
     ctx.repo.list("reviews", { eq: { submission_id: id }, order: { column: "version" } }),
     ctx.repo.list("feedback", { eq: { submission_id: id } }),
     staff ? ctx.repo.list("grade_history", { eq: { submission_id: id }, order: { column: "created_at" } }) : Promise.resolve([]),
@@ -102,14 +104,14 @@ export async function getSubmissionDetail(ctx: Ctx, id: string) {
   const profileIds = [...new Set([...reviews.map((r) => r.reviewer_id), ...reviews.map((r) => r.approved_by), ...history.map((h) => h.changed_by)].filter((x): x is string => Boolean(x)))];
   const profiles = staff && profileIds.length ? await ctx.repo.list("profiles", { in: { column: "id", values: profileIds } }) : [];
   const scores = staff && reviews.length ? await ctx.repo.list("rubric_scores", { in: { column: "review_id", values: reviews.map((r) => r.id) } }) : [];
-  const versions = [...new Set(files.map((f) => f.version))].sort((a, b) => b - a);
+  const versions = [...new Set([...files, ...links].map((f) => f.version))].sort((a, b) => b - a);
   return {
     submission,
     assignment,
     subject,
     student,
     criteria,
-    filesByVersion: versions.map((v) => ({ version: v, files: files.filter((f) => f.version === v) })),
+    filesByVersion: versions.map((v) => ({ version: v, files: files.filter((f) => f.version === v), links: links.filter((l) => l.version === v) })),
     reviews: staff ? reviews : reviews.filter((r) => feedback.some((f) => f.review_id === r.id && f.released)),
     feedback: staff ? feedback : feedback.filter((f) => f.released),
     scores,
@@ -130,6 +132,8 @@ export async function uploadSubmission(
     student_id?: string | null;
     comment?: string | null;
     files: UploadFile[];
+    /** Links to work kept elsewhere (Canva, Google Slides, Prezi…). */
+    links?: { url: string; title?: string | null }[];
     /** Students must confirm the honor pledge; staff uploads on a student's behalf do not. */
     integrity_confirmed?: boolean;
   },
@@ -159,7 +163,10 @@ export async function uploadSubmission(
     throw invalid("submissions.notAccepting");
   }
 
-  if (input.files.length === 0) throw invalid("validation.fileRequired", { files: "validation.fileRequired" });
+  const linkCheck = checkLinks(input.links ?? []);
+  if (!linkCheck.ok) throw invalid(linkCheck.error, { links: linkCheck.error });
+  const links = linkCheck.links;
+  if (input.files.length === 0 && links.length === 0) throw invalid("validation.fileOrLinkRequired", { files: "validation.fileOrLinkRequired" });
   if (input.files.length > limits.maxFilesPerSubmission) {
     throw invalid(`validation.tooManyFiles|${JSON.stringify({ n: limits.maxFilesPerSubmission })}`);
   }
@@ -230,9 +237,13 @@ export async function uploadSubmission(
         uploaded_by: ctx.user.id,
       });
     }
+    for (const l of links) {
+      await ctx.repo.insert("submission_links", { submission_id: submission.id, version, url: l.url, title: l.title, provider: l.provider, added_by: ctx.user.id });
+    }
     await audit(ctx, existing ? "submission.resubmit" : "submission.create", "submissions", submission.id, {
       version,
       files: stored.length,
+      links: links.length,
       on_behalf: staff,
       late: isLate,
     });

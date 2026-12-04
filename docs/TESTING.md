@@ -6,9 +6,9 @@ Last full run on 2026-12-04 (Next.js 16.4.6) in the build environment (Node 22, 
 |---|---|---|
 | Type checking | `npm run typecheck` | ✅ 0 errors |
 | Lint (eslint-config-next 16) | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 150 passed, 0 failed (15 files) |
+| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 188 passed, 0 failed (19 files) |
 | Production build | `npm run build` | ✅ succeeded, 0 warnings |
-| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 12 passed, 0 failed |
+| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 15 passed, 0 failed |
 
 ## Coverage of the acceptance criteria
 
@@ -27,6 +27,11 @@ Last full run on 2026-12-04 (Next.js 16.4.6) in the build environment (Node 22, 
 | Search and filtering | `students.test.ts`, `reports.test.ts`, e2e 3 |
 | CSV export | `reports.test.ts` (formula injection, quoting, BOM, missing ≠ 0), e2e 7 |
 | Missing AI credentials | `ai.test.ts`, e2e 6 (setup message shown) |
+| Presentations as files or links (Canva, Google Slides, Prezi…): https only, no local/IP hosts, a file or a link required, never visible to other students | `links.test.ts`, `db/schema-rls.test.ts` (submission links), e2e 13 |
+| Debates: motion posted in class, draft → open → voting → closed, balanced random sides, arguments and rebuttals to the other side only, starring/hiding, one vote per student, totals only after closing, short names | `debates.test.ts`, `db/schema-rls.test.ts` (two debate tests), e2e 14 |
+| AI assistant: server-side only, honest without a key, no identity or platform data sent, identifiers redacted, paused during a running mini-test, per-minute/daily limits, safe answer rendering | `assistant.test.ts`, e2e 15 (no key in the browser was checked separately against a local mock of the Messages API) |
+| Motivational quotes for students (Uzbek, Russian, English, jurists), rotation, hidden on test pages | `quotes.test.ts`, e2e 13 |
+| Brand: an English name without “lex”/“pex” | `design.test.ts` |
 | Mini-tests: no answer keys in the browser, random per-topic draw, server timing, forward-only, one tab per attempt | `mini-tests.test.ts`, e2e 9 |
 | Mini-tests: violation → cancelled attempt → restart → lock → lecturer unlock / retake | `mini-tests.test.ts`, e2e 9 & 10 |
 | Mini-tests: kazus (auto-graded case and written case graded by the lecturer), scaling to 40 points, results release | `mini-tests.test.ts`, e2e 9 |
@@ -36,11 +41,11 @@ Last full run on 2026-12-04 (Next.js 16.4.6) in the build environment (Node 22, 
 | Google sign-in rules: email-domain allow-list, verified-email account linking, demo simulation | `integrity.test.ts` (domains), `db/schema-rls.test.ts` (`link_my_student`), e2e 11 |
 | One-file database setup (`supabase/setup.sql`) | `backend.test.ts` (in sync with the migrations, one transaction), `db/schema-rls.test.ts` (the whole suite runs on `setup.sql`) |
 | Backend check (Settings and `npm run backend:check`) | `backend.test.ts` (emulated Supabase API: healthy project, setup not run, missing migration, public bucket, anonymous read, secret key in the public variable, unreachable), e2e 8 (demo mode says so) |
-| Design: KiberLex tokens, subject covers, cipher field, command palette | `design.test.ts` (WCAG 2.2 AA contrast of every text pair in light and dark themes and on the ink panels; subject themes; 8×8 Bayer dithering; cipher-term layout; apostrophe-insensitive palette search; brand name), e2e 12 |
+| Design: CodeCourt tokens, subject covers, cipher field, command palette | `design.test.ts` (WCAG 2.2 AA contrast of every text pair in light and dark themes and on the ink panels; subject themes; 8×8 Bayer dithering; cipher-term layout; apostrophe-insensitive palette search; brand name), e2e 12 |
 
 The PostgreSQL suite starts a temporary local cluster if PostgreSQL binaries are installed, or uses `TEST_DATABASE_URL` (as in `.github/workflows/ci.yml`). Without either, it is skipped — not faked.
 
-Not tested here (no credentials available): live Supabase project (the backend check has only been run against an emulated API and with empty settings), the real Google OAuth round trip, live Anthropic/Gemini calls. See [LIMITATIONS.md](LIMITATIONS.md).
+Not tested here (no credentials available): live Supabase project (the backend check has only been run against an emulated API and with empty settings), the real Google OAuth round trip, live Anthropic/Gemini calls (the AI assistant request path was run only against a local mock of the Messages API). See [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Unit / integration tests
 
@@ -67,6 +72,21 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ assignments > student view: only published assignments for the student's own groups
 - ✅ assignments > student view hides staff-only materials
 
+**tests/assistant.test.ts**
+
+- ✅ AI assistant > is honest when no provider is configured: no fake answers
+- ✅ AI assistant > answers students with the study prompt and sends no identity or platform data
+- ✅ AI assistant > uses the teaching prompt for staff and shows them the provider
+- ✅ AI assistant > is paused for a student with a mini-test in progress, but not for others
+- ✅ AI assistant > can be switched off for students while staff keep it
+- ✅ AI assistant > validates the conversation and the message size
+- ✅ AI assistant > sends only the newest turns of a long chat, starting with a question
+- ✅ AI assistant > rate limits per minute and per day
+- ✅ AI assistant > maps provider failures to safe messages without leaking details
+- ✅ assistant prompt helpers > redacts e-mails, phone numbers, passport and personal numbers but keeps ordinary text
+- ✅ assistant prompt helpers > answers in the person's language and never claims access to platform data
+- ✅ assistant answer rendering > renders lists, headings and bold safely, and never injects HTML
+
 **tests/auth.test.ts**
 
 - ✅ demo session tokens > round-trips a signed session
@@ -90,6 +110,18 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ supabase/setup.sql > is up to date with supabase/migrations (run `npm run db:bundle` after adding a migration)
 - ✅ supabase/setup.sql > contains every migration once, inside one transaction
 
+**tests/debates.test.ts**
+
+- ✅ debates: lecturer flow > creates a draft that students cannot see, then opens it for the target group only
+- ✅ debates: lecturer flow > validates input, follows the status flow and refuses student access to staff functions
+- ✅ debates: lecturer flow > assigns sides at random but balanced, and assigned students cannot switch
+- ✅ debates: students > join a side, post arguments and rebut only the other side; the side locks after posting
+- ✅ debates: students > cannot argue outside the open phase; vote once while voting, and see totals only after closing
+- ✅ debates: students > hidden arguments disappear for classmates but stay visible to their author and the lecturer
+- ✅ debates: students > without the privileged reader a student still gets the debate, but no names or totals
+- ✅ debates: demo data and helpers > seeds a debate in every state, with drafts hidden from students
+- ✅ debates: demo data and helpers > shortens names for classmates
+
 **tests/design.test.ts**
 
 - ✅ design tokens meet WCAG AA contrast > light: text pairs reach 4.5:1 and graphics 3:1
@@ -106,7 +138,8 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ cipher field > shows the page location like a terminal prompt, shortening ids
 - ✅ command palette search > ignores case and Uzbek apostrophe variants
 - ✅ command palette search > ranks prefixes above substrings above subsequences and keeps order on ties
-- ✅ brand > is called KiberLex in both languages and points at cyber law
+- ✅ brand > is called CodeCourt in both languages, an English name without “lex”, and points at cyber law
+- ✅ brand > splits the wordmark where the second word starts
 
 **tests/files.test.ts**
 
@@ -160,6 +193,15 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ Google sign-in email-domain allow-list > parses and normalises the configured list
 - ✅ Google sign-in email-domain allow-list > accepts the domain and its subdomains only
 
+**tests/links.test.ts**
+
+- ✅ submission links: validation > accepts https links to presentation services and recognises the provider
+- ✅ submission links: validation > does not trust look-alike domains
+- ✅ submission links: validation > rejects scripts, plain http, credentials and local or internal addresses
+- ✅ submission links: validation > normalises the URL, trims and caps the title, and drops duplicates
+- ✅ submission links: upload > a student can hand in a presentation as a Canva link only, and it is kept per version
+- ✅ submission links: upload > requires a file or a link, rejects unsafe links, and never shows one student's links to another
+
 **tests/mini-tests.test.ts**
 
 - ✅ question bank import (original HTML test format) > maps compact fields, topics and default weights
@@ -181,6 +223,16 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ fictional demo seed: mini-tests > lets the demo student take the open Cyber law test end to end (with both kazus types)
 - ✅ fictional demo seed: mini-tests > shows the upcoming English test to its group only and keeps it closed until it opens
 - ✅ fictional demo seed: mini-tests > shows the 3-week plan for the seeded semester
+
+**tests/quotes.test.ts**
+
+- ✅ motivational quotes > have unique ids and short enough text for a one-line strip
+- ✅ motivational quotes > mix English, Russian and Uzbek originals, plus jurists, proverbs and motivation lines
+- ✅ motivational quotes > can be read in both interface languages
+- ✅ motivational quotes > name a real person and a checkable source for every jurist, and no author for the platform's own lines
+- ✅ motivational quotes > write Uzbek with ʻ and ʼ, never with ASCII or typographic apostrophes
+- ✅ motivational quotes > rotate through every quote, wrapping in both directions
+- ✅ motivational quotes > orders the ticker as a permutation that alternates kinds
 
 **tests/reports.test.ts**
 
@@ -237,19 +289,25 @@ Not tested here (no credentials available): live Supabase project (the backend c
 - ✅ Supabase schema + RLS on PostgreSQL > mini-tests: students never read questions, answer keys, attempts or violation logs directly
 - ✅ Supabase schema + RLS on PostgreSQL > mini-tests: violation logs cannot be deleted; deleting a whole test cascades, a used question cannot be deleted alone
 - ✅ Supabase schema + RLS on PostgreSQL > Google sign-in linking: only a verified email links a student account to the matching student record
+- ✅ Supabase schema + RLS on PostgreSQL > submission links: students see and add links only on their own submissions, https only
+- ✅ Supabase schema + RLS on PostgreSQL > debates: students see their groups' debates (never drafts) and only their own sides and votes
+- ✅ Supabase schema + RLS on PostgreSQL > debates: a student joins only open debates, argues only for their own side, and votes only while voting
 - ✅ Supabase schema + RLS on PostgreSQL > deleting a student cascades to their submissions, reviews and grade history
 
 ## End-to-end tests (Playwright)
 
-- ✅ rejects wrong password and redirects anonymous users to login
-- ✅ lecturer: Uzbek by default, every navigation item works, language persists
-- ✅ lecturer: add a student, duplicate ID is rejected, search finds them
-- ✅ lecturer: create and publish an assignment for LAW-101
-- ✅ student: sees the assignment, uploads a file; cannot open staff pages
-- ✅ lecturer: grades the submission with rubric, approves; student sees the final score
-- ✅ reports export CSV and dark theme / mobile navigation work
-- ✅ settings: the backend check says plainly that demo mode has no real backend
-- ✅ student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result
-- ✅ lecturer: sees the attempt and the violation log; unlocks a locked student
-- ✅ demo Google sign-in: unknown emails are refused; first sign-in links a fictional student record
-- ✅ command palette: Ctrl+K opens it, arrows and Enter jump to a section, search falls back
+1. ✅ rejects wrong password and redirects anonymous users to login
+2. ✅ lecturer: Uzbek by default, every navigation item works, language persists
+3. ✅ lecturer: add a student, duplicate ID is rejected, search finds them
+4. ✅ lecturer: create and publish an assignment for LAW-101
+5. ✅ student: sees the assignment, uploads a file; cannot open staff pages
+6. ✅ lecturer: grades the submission with rubric, approves; student sees the final score
+7. ✅ reports export CSV and dark theme / mobile navigation work
+8. ✅ settings: the backend check says plainly that demo mode has no real backend
+9. ✅ student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result
+10. ✅ lecturer: sees the attempt and the violation log; unlocks a locked student
+11. ✅ demo Google sign-in: unknown emails are refused; first sign-in links a fictional student record
+12. ✅ command palette: Ctrl+K opens it, arrows and Enter jump to a section, search falls back
+13. ✅ student: motivational quotes are shown and a presentation link (Canva) can be handed in without a file
+14. ✅ debates: the lecturer posts a motion in class, a student takes a side and argues, then everyone votes
+15. ✅ AI assistant: without a server key it says so honestly and gives no fake answers

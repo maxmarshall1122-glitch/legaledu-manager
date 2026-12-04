@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * KiberLex — "Kod va Qonun" (Code and Law) identity.
+ * CodeCourt — "Kod va Qonun" (Code and Law) identity.
  * Cool drafting paper with an engineering grid, ink panels, an ultramarine
  * primary and an acid-lime signal colour (lime is only ever a fill under ink
  * text, never text on a light ground). Corners are bevelled with the CSS
@@ -273,12 +273,36 @@ body:has(.test-runner) .cipher-field {
   }
 }
 
-/* Slow ticker of cyber-law terms on the sign-in page. */
+/* Slow tickers: cyber-law terms on the sign-in page, quotes for students. */
 .ticker-track {
   animation: ticker 60s linear infinite;
 }
-.ticker:hover .ticker-track {
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track,
+.ticker[data-paused] .ticker-track {
   animation-play-state: paused;
+}
+
+/* A new quote fades in. */
+.quote-in {
+  animation: quote-in 0.5s ease-out both;
+}
+@keyframes quote-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+/* Students: room for the quote ticker fixed along the bottom of the screen. */
+.has-ticker .app-main-col {
+  padding-bottom: 2.25rem;
+}
+.has-ticker .sidebar {
+  bottom: 3rem;
+}
+/* No quotes around a running mini-test. */
+body:has(.test-runner) .quote-ui {
+  display: none !important;
 }
 @keyframes ticker {
   to {
@@ -301,6 +325,9 @@ body:has(.test-runner) .cipher-field {
   .ticker-track {
     animation: none;
   }
+  .quote-ticker .ticker {
+    overflow-x: auto;
+  }
 }
 
 /* Printing: no navigation, no canvases or grids, dark text on white. */
@@ -308,6 +335,7 @@ body:has(.test-runner) .cipher-field {
   .sidebar,
   .app-header,
   .cipher-field,
+  .quote-ui,
   .no-print {
     display: none !important;
   }

@@ -1,5 +1,6 @@
 import { AssignmentView } from "@/components/assignment-view";
 import { FileList } from "@/components/file-list";
+import { LinkList } from "@/components/link-list";
 import { Alert, Badge, Card, CardBody, CardHeader, PageHeader, WORK_STATUS_TONE } from "@/components/ui";
 import { UploadForm } from "@/components/upload-form";
 import { requirePageCtx } from "@/lib/auth/server";
@@ -22,7 +23,7 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
   const canSubmit = d.assignment.status === "published" && (!s || s.status === "submitted" || s.status === "revision_required");
   const late = !s && d.assignment.deadline && d.assignment.deadline < new Date().toISOString();
   const limits = uploadLimits();
-  const versions = [...new Set(d.files.map((f) => f.version))].sort((a, b) => b - a);
+  const versions = [...new Set([...d.files, ...d.links].map((f) => f.version))].sort((a, b) => b - a);
   return (
     <>
       <PageHeader art={subjectTheme(d.subject)} title={d.assignment.title} back={{ href: "/my", label: t("portal.title") }} actions={<Badge tone={WORK_STATUS_TONE[d.status]}>{t(`workStatus.${d.status}`)}</Badge>} />
@@ -56,7 +57,10 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
                     <h3 className="mb-2 text-sm font-semibold">
                       {t("common.version")} {v}
                     </h3>
-                    <FileList t={t} locale={L} files={d.files.filter((f) => f.version === v)} previewBase="/files" />
+                    <div className="space-y-2">
+                      <FileList t={t} locale={L} files={d.files.filter((f) => f.version === v)} previewBase="/files" />
+                      <LinkList t={t} links={d.links.filter((l) => l.version === v)} />
+                    </div>
                   </section>
                 ))}
               </CardBody>

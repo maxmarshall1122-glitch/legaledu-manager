@@ -12,6 +12,7 @@ import { uploadSubmission, type UploadFile } from "@/lib/services/submissions";
 import { MemoryFileStorage } from "@/lib/storage/storage";
 import type { AssignmentType, Locale, SessionUser } from "@/lib/types";
 import { makeDocx, makePdf, makePptx, txt } from "./sample-files";
+import { seedDebates } from "./seed-debates";
 import { seedMiniTests } from "./seed-tests";
 import { DEFAULT_SUBJECTS } from "./subjects";
 
@@ -19,6 +20,9 @@ import { DEFAULT_SUBJECTS } from "./subjects";
  * FICTIONAL demo data. Every person, record, text and grade below is invented
  * for demonstration. Do not load into a production database.
  */
+/** Bump when the seed changes shape (accounts, tables), so stored demo data is rebuilt. */
+export const DEMO_SEED_VERSION = "codecourt-2";
+
 export const DEMO_IDS = {
   admin: "00000000-0000-4000-8000-000000000001",
   lecturer: "00000000-0000-4000-8000-000000000002",
@@ -27,10 +31,10 @@ export const DEMO_IDS = {
 };
 
 export const DEMO_ACCOUNTS = [
-  { id: DEMO_IDS.lecturer, email: "lecturer@demo.kiberlex.local", role: "lecturer" as const, full_name: "Demo Lecturer (fictional)" },
-  { id: DEMO_IDS.admin, email: "admin@demo.kiberlex.local", role: "admin" as const, full_name: "Demo Administrator (fictional)" },
-  { id: DEMO_IDS.student1, email: "student1@demo.kiberlex.local", role: "student" as const, full_name: "Aziza Tursunova (fictional)" },
-  { id: DEMO_IDS.student2, email: "student2@demo.kiberlex.local", role: "student" as const, full_name: "Kamola Ergasheva (fictional)" },
+  { id: DEMO_IDS.lecturer, email: "lecturer@demo.codecourt.local", role: "lecturer" as const, full_name: "Demo Lecturer (fictional)" },
+  { id: DEMO_IDS.admin, email: "admin@demo.codecourt.local", role: "admin" as const, full_name: "Demo Administrator (fictional)" },
+  { id: DEMO_IDS.student1, email: "student1@demo.codecourt.local", role: "student" as const, full_name: "Aziza Tursunova (fictional)" },
+  { id: DEMO_IDS.student2, email: "student2@demo.codecourt.local", role: "student" as const, full_name: "Kamola Ergasheva (fictional)" },
 ];
 
 const STUDENTS: { code: string; name: string; group: string; profile?: string }[] = [
@@ -103,7 +107,7 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
     const st = await createStudent(ctx, {
       student_code: s.code,
       full_name: s.name,
-      email: `${s.code.toLowerCase()}@students.demo.kiberlex.local`,
+      email: `${s.code.toLowerCase()}@students.demo.codecourt.local`,
       academic_year: s.code.includes("-23-") ? "2024-2025" : "2025-2026",
       enrollment_status: "active",
       notes: "Fictional demo record.",
@@ -225,8 +229,8 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
     `${title}\n\nFICTIONAL DEMO SUBMISSION — ${who}\n\nKirish. Ushbu toʻqima esse shaxsga doir maʼlumotlarni himoya qilishning ikki yondashuvini qiyoslaydi.\n\nAsosiy qism. Birinchidan, rozilik tamoyili... Ikkinchidan, maʼlumotlarni transchegaraviy uzatish...\n\nXulosa. Har ikki tizim ham shaxs huquqlarini himoya qilishga qaratilgan, biroq ijro mexanizmlari farq qiladi.\n`;
 
   /** Seeds a submission as if the student had uploaded it (with the integrity pledge unless `pledge` is false). */
-  const up = async (assignmentId: string, code: string, files: UploadFile[], comment: string | null, submittedOffsetDays: number, pledge = true) => {
-    const s = await uploadSubmission(ctx, { assignment_id: assignmentId, student_id: students[code], comment, files }, { maxFileBytes: 20 * 1024 * 1024, maxFilesPerSubmission: 5 });
+  const up = async (assignmentId: string, code: string, files: UploadFile[], comment: string | null, submittedOffsetDays: number, pledge = true, links: { url: string; title?: string }[] = []) => {
+    const s = await uploadSubmission(ctx, { assignment_id: assignmentId, student_id: students[code], comment, files, links }, { maxFileBytes: 20 * 1024 * 1024, maxFilesPerSubmission: 5 });
     const assignment = await repo.get("assignments", assignmentId);
     const submittedAt = iso(submittedOffsetDays, 18, 30);
     await repo.update("submissions", s.id, {
@@ -271,7 +275,9 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
   await markCompleted(ctx, s7.id);
   const s8 = await up(a3.a.id, "DEMO-23-0011", [{ name: "case_study.txt", type: "text/plain", bytes: txt("FICTIONAL DEMO SUBMISSION — Sevara N.\n\nIssue... Rule... Application... Conclusion...\n") }], null, -9);
   await approveGrade(ctx, { submission_id: s8.id, scores: scores(a3.criteria, [19, 15, 14, 10, 8, 8]), student_feedback: "Yaxshi, lekin dalillar yetarli emas." });
-  await up(a3.a.id, "DEMO-23-0012", [{ name: "keys_taqdimot.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION", "Umid K."], ["Masala", "Qoida"], ["Xulosa"]]) }], null, -10);
+  await up(a3.a.id, "DEMO-23-0012", [{ name: "keys_taqdimot.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION", "Umid K."], ["Masala", "Qoida"], ["Xulosa"]]) }], "Taqdimotning Canva versiyasi ham bor.", -10, true, [
+    { url: "https://www.canva.com/design/FICTIONAL-DEMO/view", title: "Keys taqdimoti (Canva, toʻqima havola)" },
+  ]);
 
   // A6 — archived presentation
   const s10 = await up(a6.a.id, "DEMO-23-0010", [{ name: "mustaqillik.pptx", type: "", bytes: await makePptx([["FICTIONAL DEMO SUBMISSION"], ["Sudyalar mustaqilligi"]]) }], null, -61, false); // last semester, before the pledge existed
@@ -287,6 +293,9 @@ async function seed(now: Date): Promise<{ snapshot: Snapshot; files: Map<string,
 
   // Mini-tests: semester plan, a finished test with results, an open test and an upcoming one.
   await seedMiniTests({ ctx, subjects, groups, students, iso });
+
+  // Classroom debates in every state.
+  await seedDebates({ ctx, groups, subjects, students, now });
 
   // Seeding is not user activity: start with an empty audit log.
   const snapshot = repo.snapshot();

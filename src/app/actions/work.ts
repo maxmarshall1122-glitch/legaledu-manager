@@ -15,6 +15,10 @@ export async function uploadSubmissionAction(form: FormData) {
   return act(
     async (ctx) => {
       const files = await filesFromFormData(form, "files");
+      // Paired "link_url" / "link_title" fields; the service validates and caps them.
+      const urls = form.getAll("link_url").slice(0, 20);
+      const titles = form.getAll("link_title");
+      const links = urls.map((u, i) => ({ url: typeof u === "string" ? u.slice(0, 4096) : "", title: typeof titles[i] === "string" ? String(titles[i]).slice(0, 400) : null }));
       const s = await submissions.uploadSubmission(
         ctx,
         {
@@ -23,6 +27,7 @@ export async function uploadSubmissionAction(form: FormData) {
           comment: (form.get("comment") as string | null) || null,
           integrity_confirmed: form.get("integrity_confirmed") === "on",
           files,
+          links,
         },
         uploadLimits(),
       );

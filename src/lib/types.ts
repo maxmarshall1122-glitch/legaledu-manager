@@ -200,6 +200,20 @@ export interface SubmissionFile {
   created_at: string;
 }
 
+/** A link attached to a submission version (Canva, Google Slides, Prezi…). Never fetched by the server. */
+export interface SubmissionLink {
+  id: string;
+  submission_id: string;
+  version: number;
+  /** Normalised https URL. */
+  url: string;
+  title: string | null;
+  /** Recognised service ("canva", "google_slides"… or "other"), set by the server. */
+  provider: string;
+  added_by: string | null;
+  created_at: string;
+}
+
 export interface Review extends Timestamps {
   id: string;
   submission_id: string;
@@ -414,6 +428,71 @@ export interface TestViolation {
   created_at: string;
 }
 
+// ---------- Classroom debates ----------
+
+export const DEBATE_STATUSES = ["draft", "open", "voting", "closed"] as const;
+export type DebateStatus = (typeof DEBATE_STATUSES)[number];
+export const DEBATE_SIDES = ["pro", "con"] as const;
+export type DebateSide = (typeof DEBATE_SIDES)[number];
+
+export interface Debate extends Timestamps {
+  id: string;
+  code: string;
+  /** The motion, e.g. "Personal data should never leave the country". */
+  motion: string;
+  description: string | null;
+  subject_id: string | null;
+  language: Locale;
+  /** Custom names for the two sides; null = "For" / "Against". */
+  pro_label: string | null;
+  con_label: string | null;
+  /** Speaker time on the live board's timer. */
+  speaking_seconds: number;
+  status: DebateStatus;
+  opened_at: string | null;
+  closed_at: string | null;
+  created_by: string | null;
+}
+
+export interface DebateGroup {
+  id: string;
+  debate_id: string;
+  group_id: string;
+  created_at: string;
+}
+
+export interface DebateParticipant extends Timestamps {
+  id: string;
+  debate_id: string;
+  student_id: string;
+  side: DebateSide;
+  /** Set when the lecturer assigned the side (students then cannot switch). */
+  assigned_by_lecturer: boolean;
+}
+
+export interface DebateArgument {
+  id: string;
+  debate_id: string;
+  student_id: string | null;
+  side: DebateSide;
+  kind: "argument" | "rebuttal";
+  reply_to: string | null;
+  body: string;
+  /** Marked by the lecturer as a strong point. */
+  highlighted: boolean;
+  /** Hidden by the lecturer (moderation); the author still sees it. */
+  hidden: boolean;
+  created_at: string;
+}
+
+export interface DebateVote {
+  id: string;
+  debate_id: string;
+  student_id: string;
+  side: DebateSide;
+  created_at: string;
+}
+
 export interface TableMap {
   profiles: Profile;
   students: Student;
@@ -426,6 +505,7 @@ export interface TableMap {
   rubric_criteria: RubricCriterion;
   submissions: Submission;
   submission_files: SubmissionFile;
+  submission_links: SubmissionLink;
   reviews: Review;
   rubric_scores: RubricScore;
   feedback: Feedback;
@@ -440,6 +520,11 @@ export interface TableMap {
   test_attempts: TestAttempt;
   test_attempt_items: TestAttemptItem;
   test_violations: TestViolation;
+  debates: Debate;
+  debate_groups: DebateGroup;
+  debate_participants: DebateParticipant;
+  debate_arguments: DebateArgument;
+  debate_votes: DebateVote;
 }
 
 export type TableName = keyof TableMap;
@@ -457,6 +542,7 @@ export const TABLES: TableName[] = [
   "rubric_criteria",
   "submissions",
   "submission_files",
+  "submission_links",
   "reviews",
   "rubric_scores",
   "feedback",
@@ -471,6 +557,11 @@ export const TABLES: TableName[] = [
   "test_attempts",
   "test_attempt_items",
   "test_violations",
+  "debates",
+  "debate_groups",
+  "debate_participants",
+  "debate_arguments",
+  "debate_votes",
 ];
 
 export interface SessionUser {

@@ -1,4 +1,4 @@
--- KiberLex — mini-tests (server-side test engine), academic integrity
+-- CodeCourt — mini-tests (server-side test engine), academic integrity
 -- and Google sign-in account linking.
 -- Mirrors src/lib/types.ts and src/lib/db/schema-meta.ts.
 

@@ -3,6 +3,7 @@ import { ClipboardCheck, ShieldCheck, Trash2 } from "lucide-react";
 import { deleteSubmissionAction } from "@/app/actions/work";
 import { ConfirmButton } from "@/components/client-ui";
 import { FileList } from "@/components/file-list";
+import { LinkList } from "@/components/link-list";
 import { Badge, Card, CardBody, CardHeader, DescriptionList, LinkButton, PageHeader, Table, Td, Th, WORK_STATUS_TONE } from "@/components/ui";
 import { requirePageCtx } from "@/lib/auth/server";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -76,7 +77,10 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
                   <h3 className="mb-2 text-sm font-semibold">
                     {t("common.version")} {v.version} {v.version === s.current_version && <Badge tone="primary">{t("submissions.currentVersion")}</Badge>}
                   </h3>
-                  <FileList t={t} locale={L} files={v.files} previewBase="/files" />
+                  <div className="space-y-2">
+                    <FileList t={t} locale={L} files={v.files} previewBase="/files" />
+                    <LinkList t={t} links={v.links} />
+                  </div>
                 </section>
               ))}
             </CardBody>

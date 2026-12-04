@@ -15,6 +15,9 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
 - **Claude / Gemini**: no API keys were available; no live AI calls were made.
   The workflow (authorization, extraction, prompt, validation, storage,
   approve/reject, error mapping, limits) is tested with a fake provider.
+  The AI assistant is tested with a fake provider, and its full request path
+  (browser → server action → Anthropic SDK → HTTP) was run against a local
+  mock of the Messages API; answer quality with a real model is untested.
   `GEMINI_MODEL` defaults to `gemini-2.5-pro`; set it to a model your account
   offers.
 
@@ -59,7 +62,15 @@ Stated plainly so nothing is mistaken for a capability that was not verified.
   without a text layer have no text preview and can't be AI-reviewed (no OCR).
 - **Excel export** is a UTF-8-BOM CSV that Excel opens correctly; native
   `.xlsx` is not produced.
-- **Rate limiting** is in-memory per server instance.
+- **Rate limiting** is in-memory per server instance (this includes the AI
+  assistant's per-minute and daily limits).
+- **Debates refresh by polling** (every 5–10 s), not by live sockets. The
+  speaker timer runs in the projector's browser only. Without
+  `SUPABASE_SERVICE_ROLE_KEY`, students in a live deployment see the debate but
+  not classmates' names or the final vote totals.
+- **Submission links** are stored as typed; CodeCourt does not fetch or
+  check the linked page (a deleted or private Canva design shows as a broken
+  link only when opened). Unknown sites are labelled “Unknown site”.
 - **Demo mode** stores data in a JSON file without cross-process locking. On
   serverless hosts (Vercel) each instance keeps its own copy: seed data is
   identical everywhere, but edits may not be visible on another instance and
