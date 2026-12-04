@@ -3,58 +3,76 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f6f7f9;
-  --surface: #ffffff;
-  --surface-muted: #f1f3f6;
-  --foreground: #172033;
-  --muted: #556074;
-  --border: #dde1e8;
-  --primary: #1d3a6b;
-  --primary-hover: #16305a;
+  /* "Majolica" identity: ivory paper, lapis, turquoise, gold and terracotta of Samarkand tilework. */
+  --background: #f4efe3;
+  --surface: #fffcf5;
+  --surface-muted: #f3ecdc;
+  --foreground: #1a1f3d;
+  --muted: #565a70;
+  --border: #e2d6bd;
+  --primary: #1f3c96;
+  --primary-hover: #182f78;
   --primary-foreground: #ffffff;
-  --primary-soft: #e7edf7;
-  --accent: #9a6b16;
+  --primary-soft: #e4e9f7;
+  --accent: #8a5a00;
+  --turquoise: #0f7a77;
+  --gold: #a86f0c;
+  --terracotta: #b4532a;
   --danger: #b42318;
-  --danger-soft: #fdecea;
+  --danger-soft: #fbe9e4;
   --success: #17703f;
-  --success-soft: #e6f4ec;
+  --success-soft: #e3f1e6;
   --warning: #8a5300;
-  --warning-soft: #fdf3e1;
-  --info: #1d5fa8;
-  --info-soft: #e8f1fb;
-  --ring: #3b6fd1;
-  /* validated categorical slots (light surface #ffffff) */
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --chart-track: #e7eaf0;
+  --warning-soft: #fbefd6;
+  --info: #145f8a;
+  --info-soft: #e2eff5;
+  --ring: #0f7a77;
+  /* categorical chart slots, checked against the surface #fffcf5 */
+  --chart-1: #2c56c9;
+  --chart-2: #c2621f;
+  --chart-track: #ece3cf;
+  /* ornaments */
+  --motif-ink: #1f3c96;
+  --motif-opacity: 0.055;
+  --pattern-ink: #e9b949;
+  --hero-ground: linear-gradient(118deg, #13235c 0%, #1f3c96 52%, #0f6670 100%);
+  --hero-gold: #efc15a;
+  --sidebar-ground: linear-gradient(180deg, #172a6e 0%, #101d4d 55%, #0c1640 100%);
   color-scheme: light;
 }
 
 .dark {
-  --background: #0f1522;
-  --surface: #161e2e;
-  --surface-muted: #1c2638;
-  --foreground: #e6eaf2;
-  --muted: #a3adbf;
-  --border: #2a3549;
-  --primary: #8fb3f0;
-  --primary-hover: #a9c5f5;
-  --primary-foreground: #0f1522;
-  --primary-soft: #1f2d47;
-  --accent: #e2b45e;
+  --background: #0b1430;
+  --surface: #121d40;
+  --surface-muted: #18254f;
+  --foreground: #efe8d8;
+  --muted: #aab2cc;
+  --border: #26356a;
+  --primary: #8eaaff;
+  --primary-hover: #a9beff;
+  --primary-foreground: #0b1430;
+  --primary-soft: #1c2a5c;
+  --accent: #e7b65a;
+  --turquoise: #5fd4cb;
+  --gold: #e7b65a;
+  --terracotta: #f0956a;
   --danger: #f2877d;
-  --danger-soft: #3a1c1c;
+  --danger-soft: #3a1a22;
   --success: #6fcf97;
-  --success-soft: #16302a;
+  --success-soft: #12302a;
   --warning: #f0b860;
-  --warning-soft: #3a2c14;
-  --info: #8ec0f5;
-  --info-soft: #172c45;
-  --ring: #8fb3f0;
-  /* same hues stepped for the dark surface #161e2e */
-  --chart-1: #3987e5;
-  --chart-2: #d95926;
-  --chart-track: #2a3549;
+  --warning-soft: #36290f;
+  --info: #7fd3d1;
+  --info-soft: #0f2d3a;
+  --ring: #7fd3d1;
+  /* same hues stepped for the dark surface #121d40 */
+  --chart-1: #7898ff;
+  --chart-2: #e08a3c;
+  --chart-track: #26356a;
+  --motif-ink: #e7b65a;
+  --motif-opacity: 0.045;
+  --hero-ground: linear-gradient(118deg, #0c1640 0%, #172f78 55%, #0c4f58 100%);
+  --sidebar-ground: linear-gradient(180deg, #0f1c4a 0%, #0a1434 60%, #070e26 100%);
   color-scheme: dark;
 }
 
@@ -79,8 +97,11 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-ring: var(--ring);
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --color-turquoise: var(--turquoise);
+  --color-gold: var(--gold);
+  --color-terracotta: var(--terracotta);
+  --font-sans: "Onest Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Alegreya Variable", Georgia, "Times New Roman", serif;
 }
 
 html,
@@ -94,6 +115,76 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ---------- Ornaments ---------- */
+
+/* Background wallpaper of legal motifs (scales, gavel, columns, codes, seal…), very faint. */
+.app-bg {
+  position: relative;
+  isolation: isolate;
+}
+.app-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--motif-ink);
+  opacity: var(--motif-opacity);
+  -webkit-mask: var(--motifs) 0 0 / 360px 360px repeat;
+  mask: var(--motifs) 0 0 / 360px 360px repeat;
+}
+/* A running mini-test stays calm: no wallpaper behind it. */
+body:has(.test-runner) .app-bg::before {
+  display: none;
+}
+
+/* Girih lattice in a token colour (set --pattern-ink on the element to change it). */
+.pattern-girih {
+  background-color: var(--pattern-ink);
+  -webkit-mask: var(--girih) 0 0 / 64px 64px repeat;
+  mask: var(--girih) 0 0 / 64px 64px repeat;
+}
+
+/* Majolica border strip. */
+.tile-strip {
+  background: var(--tile-strip) 0 0 / auto 100% repeat-x;
+}
+
+/* Page title band: colour tokens are re-scoped for the dark ground. */
+.hero {
+  background: var(--hero-ground);
+  box-shadow: 0 14px 34px -18px rgba(19, 35, 92, 0.65);
+  --foreground: #fdf8ec;
+  --muted: #cfd7f2;
+  --primary: #efc15a;
+  --primary-hover: #f5d27f;
+  --primary-foreground: #13235c;
+  --primary-soft: rgba(255, 255, 255, 0.14);
+  --surface: rgba(255, 255, 255, 0.1);
+  --surface-muted: rgba(255, 255, 255, 0.2);
+  --border: rgba(255, 255, 255, 0.32);
+  --ring: #efc15a;
+  --pattern-ink: #efc15a;
+  color: var(--foreground);
+}
+.hero-art {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 34%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 34%);
+}
+
+/* Sidebar: night lapis with a gold lattice. */
+.sidebar {
+  background: var(--sidebar-ground);
+  --foreground: #fdf8ec;
+  --muted: #bcc6e8;
+  --surface: transparent;
+  --surface-muted: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.12);
+  --ring: #efc15a;
+  --pattern-ink: #efc15a;
+  color: var(--foreground);
+}
+
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
@@ -105,6 +196,30 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Printing: no navigation, no ornaments, dark text on white. */
+@media print {
+  .sidebar,
+  .app-header,
+  .hero-art,
+  .tile-strip,
+  .pattern-girih {
+    display: none !important;
+  }
+  .app-bg::before {
+    display: none;
+  }
+  .app-main-col {
+    padding-left: 0 !important;
+  }
+  .hero {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+    --foreground: #000;
+    --muted: #333;
   }
 }
 

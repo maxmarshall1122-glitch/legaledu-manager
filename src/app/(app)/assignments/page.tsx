@@ -11,6 +11,8 @@ import { listSubjects } from "@/lib/services/subjects";
 import { ASSIGNMENT_STATUSES, ASSIGNMENT_TYPES } from "@/lib/types";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
+import { SubjectEmblem } from "@/components/art/subject-art";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.assignments");
 
@@ -101,13 +103,18 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
               {rows.map(({ assignment: a, subject, groups: gs, expected, submitted }) => (
                 <tr key={a.id} className="hover:bg-surface-muted/60">
                   <Td className="font-mono text-xs">{a.code}</Td>
-                  <Td>
-                    <Link href={`/assignments/${a.id}`} className="font-medium text-foreground hover:text-primary">
-                      {a.title}
-                    </Link>
-                    <p className="text-xs text-muted">
-                      {subjectName(subject, L)} · {t(`assignmentType.${a.assignment_type}`)} · {a.language.toUpperCase()}
-                    </p>
+                  <Td className="min-w-[16rem]">
+                    <div className="flex items-start gap-3">
+                      <SubjectEmblem theme={subjectTheme(subject)} size={32} className="mt-0.5" />
+                      <div className="min-w-0">
+                        <Link href={`/assignments/${a.id}`} className="font-medium text-foreground hover:text-primary">
+                          {a.title}
+                        </Link>
+                        <p className="text-xs text-muted">
+                          {subjectName(subject, L)} · {t(`assignmentType.${a.assignment_type}`)} · {a.language.toUpperCase()}
+                        </p>
+                      </div>
+                    </div>
                   </Td>
                   <Td>{gs.length ? gs.map((g) => g.name).join(", ") : <span className="text-muted">{t("common.none")}</span>}</Td>
                   <Td className="whitespace-nowrap">

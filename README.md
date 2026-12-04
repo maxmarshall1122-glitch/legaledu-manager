@@ -65,6 +65,20 @@ testlarim / My tests** and take the open Cyber Law test. As the lecturer, see
 | Guide | In-app bilingual guide (**Qoʻllanma**) explaining mini-tests, anti-cheating limits, kazus, the plan, integrity checks and Google sign-in. |
 | Settings | Language, theme, profile, backend/AI/upload/sign-in/mini-test status, privacy & retention info, audit log, demo reset. |
 
+## Design
+
+The look is drawn from Samarkand majolica tilework: lapis, turquoise, gold and
+terracotta on ivory, girih (eight-pointed star) lattices, a skyline of madrasa
+portals in the navigation and a faint wallpaper of legal motifs (scales, gavel,
+columns, codes, seal). Every subject area has its own illustration (cyber law:
+shield and lock with circuits; financial law: coins and a rising chart; criminal
+law: fingerprint and magnifier; administrative law: a public building and seal;
+judicial power: scales and gavel; legal English: a globe with “Aa” and “§”).
+Subjects added later are matched by name, or get a generic rosette. All artwork
+is inline SVG (`src/components/art/`): no image files and no external requests.
+Fonts: Alegreya (headings) and Onest (text), both bundled and both with the Uzbek
+letters ʻ and ʼ. The mini-test screen stays plain, without ornaments.
+
 ## Architecture
 
 ```
@@ -82,16 +96,17 @@ src/
     auth/              Supabase Auth / signed demo session
   i18n/                en.ts, uz.ts (type-checked parity), templates.ts
 supabase/migrations/   schema, RLS, storage policies, reference data
+supabase/setup.sql     all migrations in one file for the SQL Editor (npm run db:bundle)
 tests/                 Vitest (services, security, i18n, CSV, AI) + tests/db (real PostgreSQL + RLS)
 e2e/                   Playwright browser tests
-scripts/               seed-supabase, retention, reset-demo
+scripts/               seed-supabase, retention, reset-demo, bundle-sql, check-backend
 ```
 
 Every page, server action and route handler resolves the session on the
 server and calls a service that authorizes the action. In Supabase mode the
 database enforces row-level security as an independent second layer.
 
-Stack: Next.js 16 · React 19 · TypeScript 5.9 · Tailwind CSS 4 · Radix UI
+Stack: Next.js 16 · React 19 · TypeScript 5.9 · Tailwind CSS 4 · Radix UI · Alegreya + Onest (bundled fonts)
 primitives · React Hook Form + Zod 4 · Recharts 3 · Supabase (supabase-js 2,
 @supabase/ssr) · @anthropic-ai/sdk · @google/genai · Vitest 5 · Playwright.
 
@@ -103,12 +118,15 @@ primitives · React Hook Form + Zod 4 · Recharts 3 · Supabase (supabase-js 2,
 | `npm run check` | Typecheck + lint + unit/integration tests |
 | `npm test` | Vitest (includes PostgreSQL RLS tests when PostgreSQL is available) |
 | `npm run test:e2e` | Production build + Playwright browser tests (demo mode, isolated data dir) |
+| `npm run backend:check` | Check a live Supabase backend (keys, tables, access rules, private bucket, lecturer account); never prints keys |
+| `npm run db:bundle` | Rebuild `supabase/setup.sql` from the migrations |
 | `npm run demo:reset` | Delete local demo data |
 | `npm run seed:supabase -- --confirm-fictional` | Load fictional demo data into a *non-production* Supabase project |
 | `npm run retention [-- --apply]` | Data-retention purge (dry run by default) |
 
 ## Documentation
 
+- [docs/BACKEND.md](docs/BACKEND.md) — the backend in plain Uzbek: one-file database setup (`supabase/setup.sql`), keys, first lecturer, backend check
 - [docs/SUPABASE.md](docs/SUPABASE.md) — connecting Supabase (database, auth, storage, roles)
 - [docs/MINI-TESTS.md](docs/MINI-TESTS.md) — mini-tests, anti-cheating (and its limits), the 3-week plan, question-bank import
 - [docs/GOOGLE-SIGN-IN.md](docs/GOOGLE-SIGN-IN.md) — Google sign-in setup (Uzbek and English)

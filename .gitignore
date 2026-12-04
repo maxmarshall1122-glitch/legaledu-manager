@@ -11,3 +11,6 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .data-e2e/
+
+# Vitest reporter output
+.vitest/

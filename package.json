@@ -15,6 +15,8 @@
     "test:e2e": "next build && playwright test",
     "demo:reset": "tsx scripts/reset-demo.ts",
     "seed:supabase": "tsx scripts/seed-supabase.ts",
+    "db:bundle": "tsx scripts/bundle-sql.ts",
+    "backend:check": "tsx scripts/check-backend.ts",
     "retention": "tsx scripts/retention.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
@@ -23,6 +25,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.135.0",
+    "@fontsource-variable/alegreya": "5.3.0",
+    "@fontsource-variable/onest": "5.3.1",
     "@google/genai": "^2.30.0",
     "@hookform/resolvers": "^5.9.2",
     "@radix-ui/react-alert-dialog": "^1.2.1",

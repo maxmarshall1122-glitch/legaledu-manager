@@ -16,6 +16,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { SubjectBanner } from "@/components/art/subject-art";
 import { ProgressMeter, StatusChart, WorkloadChart } from "@/components/charts";
 import { Badge, Card, CardBody, CardHeader, LinkButton, PageHeader, StatCard } from "@/components/ui";
 import { requirePageCtx } from "@/lib/auth/server";
@@ -24,6 +25,7 @@ import { subjectName } from "@/lib/services/core";
 import { getDashboard } from "@/lib/services/dashboard";
 import { getMiniTestPlan } from "@/lib/tests/plan";
 import { MINI_TEST_MAX_SCORE } from "@/lib/tests/rules";
+import { subjectTheme } from "@/lib/subject-theme";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
 
@@ -38,35 +40,34 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={t("dashboard.title")} description={t("dashboard.subtitle")} />
-
-      <section aria-labelledby="shortcuts" className="mb-6">
-        <h2 id="shortcuts" className="sr-only">
-          {t("dashboard.shortcuts")}
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          <LinkButton href="/assignments/new">
-            <FilePlus2 className="h-4 w-4" aria-hidden="true" />
-            {t("dashboard.newAssignment")}
-          </LinkButton>
-          <LinkButton href="/students?new=1" variant="outline">
-            <UserPlus className="h-4 w-4" aria-hidden="true" />
-            {t("dashboard.addStudent")}
-          </LinkButton>
-          <LinkButton href="/submissions?upload=1" variant="outline">
-            <Upload className="h-4 w-4" aria-hidden="true" />
-            {t("dashboard.uploadSubmission")}
-          </LinkButton>
-          <LinkButton href="/grading" variant="outline">
-            <ClipboardList className="h-4 w-4" aria-hidden="true" />
-            {t("dashboard.reviewOutstanding")}
-          </LinkButton>
-          <LinkButton href="/tests/new" variant="outline">
-            <Timer className="h-4 w-4" aria-hidden="true" />
-            {t("tests.add")}
-          </LinkButton>
-        </div>
-      </section>
+      <PageHeader
+        title={t("dashboard.title")}
+        description={t("dashboard.subtitle")}
+        actions={
+          <>
+            <LinkButton href="/assignments/new">
+              <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+              {t("dashboard.newAssignment")}
+            </LinkButton>
+            <LinkButton href="/students?new=1" variant="outline">
+              <UserPlus className="h-4 w-4" aria-hidden="true" />
+              {t("dashboard.addStudent")}
+            </LinkButton>
+            <LinkButton href="/submissions?upload=1" variant="outline">
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              {t("dashboard.uploadSubmission")}
+            </LinkButton>
+            <LinkButton href="/grading" variant="outline">
+              <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              {t("dashboard.reviewOutstanding")}
+            </LinkButton>
+            <LinkButton href="/tests/new" variant="outline">
+              <Timer className="h-4 w-4" aria-hidden="true" />
+              {t("tests.add")}
+            </LinkButton>
+          </>
+        }
+      />
 
       <Card className={planAlert ? "mb-6 border-warning/50" : "mb-6"}>
         <CardBody className="flex flex-wrap items-center justify-between gap-3">
@@ -89,7 +90,7 @@ export default async function DashboardPage() {
         </CardBody>
       </Card>
 
-      <section aria-label={t("dashboard.title")} className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <section aria-label={t("dashboard.title")} className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label={t("dashboard.totalStudents")} value={d.totals.students} icon={<Users className="h-4 w-4" />} href="/students" />
         <StatCard label={t("dashboard.totalGroups")} value={d.totals.groups} icon={<GraduationCap className="h-4 w-4" />} href="/groups" />
         <StatCard label={t("dashboard.activeAssignments")} value={d.totals.activeAssignments} icon={<NotebookPen className="h-4 w-4" />} href="/assignments?status=published" />
@@ -104,6 +105,31 @@ export default async function DashboardPage() {
           icon={<Percent className="h-4 w-4" />}
         />
       </section>
+
+      {d.workload.length > 0 && (
+        <section aria-labelledby="dash-subjects" className="mt-6">
+          <h2 id="dash-subjects" className="mb-3 font-serif text-xl font-bold text-foreground">
+            {t("nav.subjects")}
+          </h2>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {d.workload.map((w) => (
+              <li key={w.subject.id}>
+                <Link href={`/subjects/${w.subject.id}`} className="group flex h-full overflow-hidden rounded-xl border border-border bg-surface transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40">
+                  <SubjectBanner theme={subjectTheme(w.subject)} compact className="w-24 shrink-0 sm:w-28" />
+                  <span className="flex min-w-0 flex-col justify-center px-4 py-3">
+                    <span className="font-mono text-[11px] text-muted">{w.subject.code}</span>
+                    <span className="font-serif text-base font-bold leading-snug text-foreground group-hover:text-primary">{subjectName(w.subject, L)}</span>
+                    <span className="mt-1 text-xs text-muted">
+                      {t("subjects.assignmentsCount")}: <span className="font-semibold tabular-nums text-foreground">{w.assignments}</span> · {t("subjects.submissionsCount")}:{" "}
+                      <span className="font-semibold tabular-nums text-foreground">{w.submissions}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">

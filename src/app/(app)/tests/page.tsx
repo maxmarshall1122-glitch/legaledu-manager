@@ -12,6 +12,8 @@ import { getMiniTestPlan } from "@/lib/tests/plan";
 import { TEST_STATUSES } from "@/lib/types";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
+import { SubjectEmblem } from "@/components/art/subject-art";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.tests");
 
@@ -106,13 +108,18 @@ export default async function TestsPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((r) => (
                 <tr key={r.test.id} className="hover:bg-surface-muted/60">
-                  <Td>
-                    <Link href={`/tests/${r.test.id}`} className="font-medium text-foreground hover:text-primary">
-                      {r.test.title}
-                    </Link>
-                    <p className="text-xs text-muted">
-                      {r.test.code} · {subjectName(r.subject, L)} · {r.test.max_score} {t("runner.points")}
-                    </p>
+                  <Td className="min-w-[16rem]">
+                    <div className="flex items-start gap-3">
+                      <SubjectEmblem theme={subjectTheme(r.subject)} size={32} className="mt-0.5" />
+                      <div className="min-w-0">
+                        <Link href={`/tests/${r.test.id}`} className="font-medium text-foreground hover:text-primary">
+                          {r.test.title}
+                        </Link>
+                        <p className="text-xs text-muted">
+                          {r.test.code} · {subjectName(r.subject, L)} · {r.test.max_score} {t("runner.points")}
+                        </p>
+                      </div>
+                    </div>
                   </Td>
                   <Td>{r.groups.length ? r.groups.map((g) => g.name).join(", ") : <span className="text-muted">{t("common.none")}</span>}</Td>
                   <Td className="whitespace-nowrap text-sm">

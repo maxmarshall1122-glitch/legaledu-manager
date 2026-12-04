@@ -8,6 +8,7 @@ import { formatDate, formatNumber } from "@/lib/format";
 import { getAssignmentForStudent } from "@/lib/services/assignments";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("portal.title");
 
@@ -24,7 +25,7 @@ export default async function StudentAssignmentPage({ params }: { params: Promis
   const versions = [...new Set(d.files.map((f) => f.version))].sort((a, b) => b - a);
   return (
     <>
-      <PageHeader title={d.assignment.title} back={{ href: "/my", label: t("portal.title") }} actions={<Badge tone={WORK_STATUS_TONE[d.status]}>{t(`workStatus.${d.status}`)}</Badge>} />
+      <PageHeader art={subjectTheme(d.subject)} title={d.assignment.title} back={{ href: "/my", label: t("portal.title") }} actions={<Badge tone={WORK_STATUS_TONE[d.status]}>{t(`workStatus.${d.status}`)}</Badge>} />
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardBody>

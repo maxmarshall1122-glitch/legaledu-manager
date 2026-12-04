@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Toaster } from "sonner";
+import "@fontsource-variable/alegreya";
+import "@fontsource-variable/onest";
+import { PATTERN_VARS } from "@/components/art/patterns";
 import { I18nProvider } from "@/components/i18n-provider";
 import { getLocale } from "@/lib/auth/server";
 import { configProblem } from "@/lib/config";
@@ -45,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   return (
     <html lang={locale} className={theme === "dark" ? "dark" : undefined} suppressHydrationWarning>
-      <body className="min-h-screen">
+      <body className="min-h-screen" style={PATTERN_VARS}>
         <I18nProvider locale={locale}>
           {children}
           <Toaster richColors closeButton position="top-right" theme={theme} />

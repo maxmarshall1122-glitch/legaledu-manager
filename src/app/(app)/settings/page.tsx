@@ -4,14 +4,14 @@ import { LanguageSwitcher, ThemeToggle } from "@/components/app-shell";
 import { Alert, Badge, Card, CardBody, CardHeader, DescriptionList, PageHeader, Table, Td, Th } from "@/components/ui";
 import { providerStatus } from "@/lib/ai/providers";
 import { requirePageCtx } from "@/lib/auth/server";
-import { appMode, authConfig, dataRetentionDays, uploadLimits } from "@/lib/config";
-import { testsConfigured } from "@/lib/config";
+import { appMode, authConfig, dataRetentionDays, testsConfigured, uploadLimits } from "@/lib/config";
 import { ALLOWED_EXTENSIONS } from "@/lib/files/validate";
 import { formatDate } from "@/lib/format";
 import { isStaff } from "@/lib/services/core";
 import { listAuditLog } from "@/lib/services/search";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
+import { BackendCheck } from "./backend-check";
 import { ResetDemoButton } from "./reset-demo";
 
 export const generateMetadata = titled("nav.settings");
@@ -77,7 +77,7 @@ export default async function SettingsPage() {
             <CardBody className="space-y-4">
               <DescriptionList
                 items={[
-                  { label: t("settings.mode"), value: <Badge tone={mode === "supabase" ? "success" : "warning"}>{mode === "supabase" ? t("settings.modeSupabase") : t("settings.modeDemo")}</Badge> },
+                  { label: t("settings.mode"), value: <Badge tone={mode === "supabase" ? "success" : "warning"} className="whitespace-normal">{mode === "supabase" ? t("settings.modeSupabase") : t("settings.modeDemo")}</Badge> },
                   {
                     label: t("settings.aiProviders"),
                     value: (
@@ -105,6 +105,14 @@ export default async function SettingsPage() {
               />
               {!ai.anthropic.configured && !ai.gemini.configured && <Alert tone="info">{t("ai.noProviders")}</Alert>}
               <p className="text-xs text-muted">{t("settings.setupGuide")}</p>
+            </CardBody>
+          </Card>
+        )}
+        {staff && (
+          <Card>
+            <CardHeader title={t("backendCheck.title")} />
+            <CardBody>
+              <BackendCheck />
             </CardBody>
           </Card>
         )}

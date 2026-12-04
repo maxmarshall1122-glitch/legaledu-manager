@@ -1,14 +1,14 @@
 # Testing and latest results
 
-Last full run on 2026-12-03 (Next.js 16.4.6) in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
+Last full run on 2026-12-04 (Next.js 16.4.6) in the build environment (Node 22, PostgreSQL 16, Chromium). These are the actual results of the final run, not estimates.
 
 | Check | Command | Result |
 |---|---|---|
 | Type checking | `npm run typecheck` | ✅ 0 errors |
 | Lint (eslint-config-next 16) | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 122 passed, 0 failed (13 files) |
+| Unit + integration + PostgreSQL RLS | `npm test` | ✅ 139 passed, 0 failed (15 files) |
 | Production build | `npm run build` | ✅ succeeded, 0 warnings |
-| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 10 passed, 0 failed |
+| Browser end-to-end (Playwright, Chromium, production server, demo mode) | `npm run test:e2e` | ✅ 11 passed, 0 failed |
 
 ## Coverage of the acceptance criteria
 
@@ -27,17 +27,20 @@ Last full run on 2026-12-03 (Next.js 16.4.6) in the build environment (Node 22, 
 | Search and filtering | `students.test.ts`, `reports.test.ts`, e2e 3 |
 | CSV export | `reports.test.ts` (formula injection, quoting, BOM, missing ≠ 0), e2e 7 |
 | Missing AI credentials | `ai.test.ts`, e2e 6 (setup message shown) |
-| Mini-tests: no answer keys in the browser, random per-topic draw, server timing, forward-only, one tab per attempt | `mini-tests.test.ts`, e2e 8 |
-| Mini-tests: violation → cancelled attempt → restart → lock → lecturer unlock / retake | `mini-tests.test.ts`, e2e 8 & 9 |
-| Mini-tests: kazus (auto-graded case and written case graded by the lecturer), scaling to 40 points, results release | `mini-tests.test.ts`, e2e 8 |
+| Mini-tests: no answer keys in the browser, random per-topic draw, server timing, forward-only, one tab per attempt | `mini-tests.test.ts`, e2e 9 |
+| Mini-tests: violation → cancelled attempt → restart → lock → lecturer unlock / retake | `mini-tests.test.ts`, e2e 9 & 10 |
+| Mini-tests: kazus (auto-graded case and written case graded by the lecturer), scaling to 40 points, results release | `mini-tests.test.ts`, e2e 9 |
 | Mini-tests: students cannot read questions/attempts/violations; violation log undeletable; test deletion cascades | `db/schema-rls.test.ts` |
 | "At least one mini-test every 3 weeks" plan | `mini-tests.test.ts` (windows, classification, draft planner, seeded semester) |
 | Integrity pledge and similarity indicators (staff-only) | `integrity.test.ts`, e2e 5 |
-| Google sign-in rules: email-domain allow-list, verified-email account linking, demo simulation | `integrity.test.ts` (domains), `db/schema-rls.test.ts` (`link_my_student`), e2e 10 |
+| Google sign-in rules: email-domain allow-list, verified-email account linking, demo simulation | `integrity.test.ts` (domains), `db/schema-rls.test.ts` (`link_my_student`), e2e 11 |
+| One-file database setup (`supabase/setup.sql`) | `backend.test.ts` (in sync with the migrations, one transaction), `db/schema-rls.test.ts` (the whole suite runs on `setup.sql`) |
+| Backend check (Settings and `npm run backend:check`) | `backend.test.ts` (emulated Supabase API: healthy project, setup not run, missing migration, public bucket, anonymous read, secret key in the public variable, unreachable), e2e 8 (demo mode says so) |
+| Subject artwork | `design.test.ts` (each predefined subject has its own theme, later subjects recognised, ornaments are inline only) |
 
 The PostgreSQL suite starts a temporary local cluster if PostgreSQL binaries are installed, or uses `TEST_DATABASE_URL` (as in `.github/workflows/ci.yml`). Without either, it is skipped — not faked.
 
-Not tested here (no credentials available): live Supabase project, the real Google OAuth round trip, live Anthropic/Gemini calls. See [LIMITATIONS.md](LIMITATIONS.md).
+Not tested here (no credentials available): live Supabase project (the backend check has only been run against an emulated API and with empty settings), the real Google OAuth round trip, live Anthropic/Gemini calls. See [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Unit / integration tests
 
@@ -70,6 +73,29 @@ Not tested here (no credentials available): live Supabase project, the real Goog
 - ✅ demo session tokens > rejects tampered payloads, wrong secrets, garbage and expired tokens
 - ✅ server-side authorization > students cannot call any staff service
 - ✅ server-side authorization > lecturers and admins can use staff services
+
+**tests/backend.test.ts**
+
+- ✅ backend check > recognises key kinds without contacting anything
+- ✅ backend check > passes every check on a correctly set-up project, and never returns a key
+- ✅ backend check > new-style keys go only in the apikey header
+- ✅ backend check > reports a fresh project where setup.sql was not run
+- ✅ backend check > names the missing tables when a later migration was skipped
+- ✅ backend check > fails when the file bucket is public or anonymous visitors can read rows
+- ✅ backend check > refuses a secret key in the public variable before sending anything
+- ✅ backend check > flags a public key used as the secret key and skips the checks that need it
+- ✅ backend check > asks for the lecturer account when no staff profile exists
+- ✅ backend check > reports an unreachable project instead of throwing
+- ✅ backend check > rejects a malformed address
+- ✅ supabase/setup.sql > is up to date with supabase/migrations (run `npm run db:bundle` after adding a migration)
+- ✅ supabase/setup.sql > contains every migration once, inside one transaction
+
+**tests/design.test.ts**
+
+- ✅ subject artwork > gives each predefined subject its own theme
+- ✅ subject artwork > recognises subjects a lecturer adds later, in Uzbek or English, and falls back to a generic scene
+- ✅ subject artwork > draws eight-pointed stars
+- ✅ subject artwork > builds ornaments as inline data URIs only (no external requests)
 
 **tests/files.test.ts**
 
@@ -211,6 +237,7 @@ Not tested here (no credentials available): live Supabase project, the real Goog
 - ✅ student: sees the assignment, uploads a file; cannot open staff pages
 - ✅ lecturer: grades the submission with rubric, approves; student sees the final score
 - ✅ reports export CSV and dark theme / mobile navigation work
+- ✅ settings: the backend check says plainly that demo mode has no real backend
 - ✅ student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result
 - ✅ lecturer: sees the attempt and the violation log; unlocks a locked student
 - ✅ demo Google sign-in: unknown emails are refused; first sign-in links a fictional student record

@@ -9,6 +9,7 @@ import { getTestDetail, getTestResults } from "@/lib/tests/manage";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
 import { DeleteQuestionButton, ImportDialog, QuestionDialog, StatusControls, StudentRowActions } from "./controls";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.tests");
 
@@ -34,6 +35,7 @@ export default async function TestDetailPage({ params, searchParams }: { params:
   return (
     <>
       <PageHeader
+        art={subjectTheme(d.subject)}
         title={test.title}
         description={`${test.code} · ${subjectName(d.subject, L)} · ${d.groups.map((g) => g.name).join(", ") || t("common.none")}`}
         back={{ href: "/tests", label: t("nav.tests") }}

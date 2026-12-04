@@ -10,6 +10,7 @@ import { getSubjectDetail } from "@/lib/services/subjects";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
 import { SubjectFormDialog } from "../subject-form";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.subjects");
 
@@ -23,6 +24,7 @@ export default async function SubjectPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader
+        art={subjectTheme(d.subject)}
         title={subjectName(d.subject, L)}
         description={`${d.subject.code} · ${L === "uz" ? d.subject.name_en : d.subject.name_uz}`}
         back={{ href: "/subjects", label: t("subjects.title") }}

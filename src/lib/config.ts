@@ -29,7 +29,12 @@ export function appMode(): AppMode {
 
 /** Mini-tests need the service-role key on Supabase (the engine works on the server after authorizing the student). */
 export function testsConfigured(): boolean {
-  return appMode() === "demo" || Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim());
+  return appMode() === "demo" || Boolean(supabaseServiceKey());
+}
+
+/** Server-only secret key (never sent to the browser). */
+export function supabaseServiceKey(): string {
+  return (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
 }
 
 export function uploadLimits() {

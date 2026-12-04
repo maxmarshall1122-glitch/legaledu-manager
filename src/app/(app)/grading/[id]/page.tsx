@@ -9,6 +9,7 @@ import { getGradingData } from "@/lib/services/grading";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
 import { GradingWorkspace } from "./workspace";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.grading");
 
@@ -28,6 +29,7 @@ export default async function GradePage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHeader
+        art={subjectTheme(d.subject)}
         title={t("grading.gradeTitle", { code: d.submission.code })}
         description={`${d.assignment.title} · ${subjectName(d.subject, L)}`}
         back={{ href: "/grading", label: t("grading.title") }}

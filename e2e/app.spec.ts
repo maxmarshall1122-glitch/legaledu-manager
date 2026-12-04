@@ -147,6 +147,14 @@ test("reports export CSV and dark theme / mobile navigation work", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Students" })).toBeVisible();
 });
 
+test("settings: the backend check says plainly that demo mode has no real backend", async ({ page }) => {
+  await login(page, "lecturer@demo.legaledu.local");
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /^(Check the backend|Backendni tekshirish)$/ }).click();
+  await expect(page.getByText(/^(Demo mode: no real backend is connected|Demo rejim: haqiqiy backend ulanmagan)/)).toBeVisible();
+  await expect(page.getByText(/^(The backend is ready|Backend tayyor)\.$/)).toHaveCount(0);
+});
+
 test("student: mini-test — rules, one question at a time, a violation cancels the attempt, restart, result", async ({ page }) => {
   await login(page, "student1@demo.legaledu.local");
   await expect(page.getByText(/Hozir 1 ta mini-test ochiq/)).toBeVisible();

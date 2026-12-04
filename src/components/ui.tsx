@@ -1,11 +1,11 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
 import Link from "next/link";
 import { forwardRef } from "react";
+import { HeroArt } from "@/components/art/section-art";
+import { OCTAGRAM_CLIP } from "@/components/art/geometry";
+import { cn } from "@/lib/cn";
+import type { SubjectTheme } from "@/lib/subject-theme";
 
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+export { cn };
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
 type Size = "sm" | "md" | "icon";
@@ -113,7 +113,7 @@ export function Field({
 
 export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]", className)} {...p}>
+    <div className={cn("rounded-xl border border-border bg-surface shadow-[0_1px_0_rgba(255,255,255,0.6)_inset,0_1px_3px_rgba(60,40,10,0.06)]", className)} {...p}>
       {children}
     </div>
   );
@@ -123,7 +123,7 @@ export function CardHeader({ title, description, actions, className }: { title: 
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4", className)}>
       <div className="min-w-0">
-        <h2 className="text-base font-semibold text-foreground">{title}</h2>
+        <h2 className="font-serif text-lg font-bold leading-snug text-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -135,20 +135,47 @@ export function CardBody({ className, children }: { className?: string; children
   return <div className={cn("p-5", className)}>{children}</div>;
 }
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: string; actions?: React.ReactNode; back?: { href: string; label: string } }) {
+/**
+ * Page title band: lapis majolica ground with a girih lattice, the section's
+ * emblem (or the subject's scene when `art` is given) and a tile border. Colour
+ * tokens are re-scoped inside `.hero`, so buttons and badges passed as actions
+ * restyle themselves for the dark ground.
+ */
+export function PageHeader({
+  title,
+  description,
+  actions,
+  back,
+  art,
+}: {
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+  back?: { href: string; label: string };
+  art?: SubjectTheme;
+}) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        {back && (
-          <Link href={back.href} className="mb-1 inline-block text-sm text-muted hover:text-foreground">
+    <header className="hero relative mb-6 overflow-hidden rounded-2xl px-5 pb-7 pt-5 sm:px-8 sm:pb-8 sm:pt-6">
+      <div className="pattern-girih pointer-events-none absolute inset-0 opacity-[0.12]" aria-hidden="true" />
+      <HeroArt subject={art} className="hero-art pointer-events-none absolute inset-y-0 right-0 h-full w-[78%] opacity-35 sm:w-[56%] sm:max-w-[460px] sm:opacity-100" />
+      <div className="tile-strip absolute inset-x-0 bottom-0 h-[7px]" aria-hidden="true" />
+      <div className="relative min-w-0 sm:max-w-[64%]">
+        {back ? (
+          <Link href={back.href} className="mb-1.5 inline-flex items-center gap-1 text-sm text-muted hover:text-foreground">
             ← {back.label}
           </Link>
+        ) : (
+          <div className="mb-2 flex items-center gap-1.5" aria-hidden="true">
+            <span className="h-px w-6 bg-[var(--hero-gold)]/70" />
+            <span className="h-2 w-2 bg-[var(--hero-gold)]" style={{ clipPath: OCTAGRAM_CLIP }} />
+            <span className="h-px w-10 bg-[var(--hero-gold)]/70" />
+          </div>
         )}
-        <h1 className="font-serif text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
+        <h1 className="font-serif text-[1.9rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2.35rem]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted sm:text-[0.95rem]">{description}</p>}
+        {actions && <div className="mt-4 flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+    </header>
   );
 }
 
@@ -209,7 +236,13 @@ export function Td({ children, className, ...p }: React.TdHTMLAttributes<HTMLTab
 export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      {icon && <div className="mb-3 text-muted" aria-hidden="true">{icon}</div>}
+      {icon && (
+        <div className="relative mb-4 flex h-20 w-20 items-center justify-center" aria-hidden="true">
+          <span className="absolute inset-0 bg-primary-soft" style={{ clipPath: OCTAGRAM_CLIP }} />
+          <span className="pattern-girih absolute inset-0 opacity-25" style={{ clipPath: OCTAGRAM_CLIP }} />
+          <span className="relative text-primary [&_svg]:h-8 [&_svg]:w-8">{icon}</span>
+        </div>
+      )}
       <p className="font-medium text-foreground">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -225,19 +258,37 @@ export function Alert({ tone = "info", children, className }: { tone?: Tone; chi
   );
 }
 
+const STAT_ACCENTS = ["var(--primary)", "var(--turquoise)", "var(--gold)", "var(--terracotta)"];
+
+function accentFor(label: string) {
+  let h = 0;
+  for (const ch of label) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return STAT_ACCENTS[h % STAT_ACCENTS.length];
+}
+
 export function StatCard({ label, value, hint, icon, href }: { label: string; value: React.ReactNode; hint?: string; icon?: React.ReactNode; href?: string }) {
+  const accent = accentFor(label);
   const inner = (
-    <Card className={cn("h-full p-4", href && "transition-colors hover:border-primary/40")}>
-      <div className="flex items-start justify-between gap-2">
+    <Card className={cn("relative h-full overflow-hidden p-4", href && "transition-[border-color,transform] hover:-translate-y-0.5 hover:border-primary/40")}>
+      <span className="pattern-girih pointer-events-none absolute -right-6 -top-6 h-24 w-24 opacity-[0.09]" style={{ ["--pattern-ink" as string]: accent }} aria-hidden="true" />
+      <span className="absolute inset-x-0 top-0 h-1" style={{ background: accent }} aria-hidden="true" />
+      <div className="relative flex items-start justify-between gap-2">
         <p className="text-sm font-medium text-muted">{label}</p>
-        {icon && <span className="text-primary" aria-hidden="true">{icon}</span>}
+        {icon && (
+          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center" aria-hidden="true">
+            <span className="absolute inset-0 opacity-15" style={{ background: accent, clipPath: OCTAGRAM_CLIP }} />
+            <span className="relative" style={{ color: accent }}>
+              {icon}
+            </span>
+          </span>
+        )}
       </div>
-      <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      <p className="relative mt-1 font-serif text-3xl font-bold tabular-nums text-foreground">{value}</p>
+      {hint && <p className="relative mt-1 text-xs text-muted">{hint}</p>}
     </Card>
   );
   return href ? (
-    <Link href={href} className="block rounded-lg">
+    <Link href={href} className="block rounded-xl">
       {inner}
     </Link>
   ) : (

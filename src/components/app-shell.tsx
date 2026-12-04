@@ -17,7 +17,6 @@ import {
   Menu,
   Moon,
   NotebookPen,
-  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -29,6 +28,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { setLocaleAction, setThemeAction, signOutAction } from "@/app/actions/session";
+import { BrandMark, Skyline } from "./art/brand";
+import { OCTAGRAM_CLIP } from "./art/geometry";
 import { useI18n } from "./i18n-provider";
 import { buttonClass, cn } from "./ui";
 
@@ -71,7 +72,9 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                active
+                  ? "bg-white/[0.1] text-[var(--hero-gold)] shadow-[inset_3px_0_0_var(--hero-gold)]"
+                  : "text-muted hover:bg-surface-muted hover:text-foreground",
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -87,15 +90,24 @@ function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => 
 function Brand() {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-2.5 px-3">
-      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <Scale className="h-5 w-5" aria-hidden="true" />
-      </span>
+    <div className="flex items-center gap-3 px-3">
+      <BrandMark size={42} className="shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]" />
       <div className="leading-tight">
-        <p className="font-serif text-base font-semibold text-foreground">{t("app.name")}</p>
+        <p className="font-serif text-[1.15rem] font-bold text-foreground">{t("app.name")}</p>
         <p className="text-xs text-muted">{t("app.tagline")}</p>
       </div>
     </div>
+  );
+}
+
+/** Gold girih lattice and a skyline of madrasa portals behind the navigation. Decorative. */
+function SidebarOrnaments() {
+  return (
+    <>
+      <div className="pattern-girih pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-[3px] bg-[linear-gradient(180deg,#e9b949,#2bb3b1_50%,#e9b949)] opacity-60" aria-hidden="true" />
+      <Skyline className="pointer-events-none absolute inset-x-0 bottom-0 w-full opacity-[0.22]" />
+    </>
   );
 }
 
@@ -185,14 +197,17 @@ export function AppShell({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   return (
-    <div className="min-h-screen">
+    <div className="app-bg min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         {t("app.skipToContent")}
       </a>
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border bg-surface py-5 lg:flex">
-        <Brand />
-        <nav aria-label={t("nav.mainNavigation")} className="mt-6 flex-1 overflow-y-auto px-3">
+      <aside className="sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-hidden py-5 lg:flex">
+        <SidebarOrnaments />
+        <div className="relative">
+          <Brand />
+        </div>
+        <nav aria-label={t("nav.mainNavigation")} className="relative mt-6 flex-1 overflow-y-auto px-3 pb-28">
           <NavLinks items={nav} />
         </nav>
       </aside>
@@ -201,29 +216,31 @@ export function AppShell({
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
-          <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface py-5 shadow-xl lg:hidden">
+          <Dialog.Content className="sidebar fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-hidden py-5 shadow-xl lg:hidden">
+            <SidebarOrnaments />
             <Dialog.Title className="sr-only">{t("nav.mainNavigation")}</Dialog.Title>
             <Dialog.Description className="sr-only">{t("nav.mainNavigation")}</Dialog.Description>
-            <div className="flex items-center justify-between pr-3">
+            <div className="relative flex items-center justify-between pr-3">
               <Brand />
               <Dialog.Close className={buttonClass("ghost", "icon")} aria-label={t("nav.closeMenu")}>
                 <X className="h-5 w-5" />
               </Dialog.Close>
             </div>
-            <nav aria-label={t("nav.mainNavigation")} className="mt-6 flex-1 overflow-y-auto px-3">
+            <nav aria-label={t("nav.mainNavigation")} className="relative mt-6 flex-1 overflow-y-auto px-3 pb-24">
               <NavLinks items={nav} onNavigate={() => setOpen(false)} />
             </nav>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
 
-      <div className="lg:pl-64">
+      <div className="app-main-col lg:pl-64">
         {demo && (
           <div className="border-b border-warning/30 bg-warning-soft px-4 py-2 text-center text-xs font-medium text-warning sm:text-sm" role="note">
             {t("app.demoBanner")}
           </div>
         )}
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-surface/95 px-4 backdrop-blur sm:gap-3 lg:px-8">
+        <header className="app-header sticky top-0 z-20 flex h-14 items-center gap-2 bg-surface/90 px-4 pb-[5px] backdrop-blur sm:gap-3 lg:px-8">
+          <div className="tile-strip absolute inset-x-0 bottom-0 h-[5px]" aria-hidden="true" />
           <button type="button" className={buttonClass("ghost", "icon", "lg:hidden")} onClick={() => setOpen(true)} aria-label={t("nav.openMenu")}>
             <Menu className="h-5 w-5" />
           </button>
@@ -233,7 +250,7 @@ export function AppShell({
             <ThemeToggle initial={theme} />
             <Dropdown.Root>
               <Dropdown.Trigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface-muted" aria-label={t("common.signedInAs", { name: user.name })}>
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary" aria-hidden="true">
+                <span className="flex h-9 w-9 items-center justify-center bg-[#e9b949] text-xs font-bold text-[#13235c]" style={{ clipPath: OCTAGRAM_CLIP }} aria-hidden="true">
                   {user.name
                     .split(/\s+/)
                     .slice(0, 2)

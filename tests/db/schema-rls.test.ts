@@ -49,10 +49,8 @@ beforeAll(async () => {
   if (!h) return;
   db = h.client;
   await db.query(SUPABASE_STUBS);
-  const dir = path.resolve("supabase/migrations");
-  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
-    await db.query(fs.readFileSync(path.join(dir, f), "utf8"));
-  }
+  // The one-file setup (all migrations in one transaction) is what lecturers paste into Supabase.
+  await db.query(fs.readFileSync(path.resolve("supabase/setup.sql"), "utf8"));
   seed = (await buildDemoSeed(new Date())).snapshot;
   for (const p of seed.profiles) {
     await db.query("insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)", [p.id, p.email, JSON.stringify({ full_name: p.full_name, role: "admin" })]);

@@ -9,6 +9,8 @@ import { listAssignmentsForStudent } from "@/lib/services/assignments";
 import { subjectName } from "@/lib/services/core";
 import { makeT } from "@/i18n";
 import { titled } from "@/lib/page-meta";
+import { SubjectBanner } from "@/components/art/subject-art";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("portal.title");
 
@@ -43,25 +45,28 @@ export default async function MyAssignmentsPage() {
             const days = a.deadline ? daysUntil(a.deadline) : null;
             return (
               <li key={a.id}>
-                <Card className="h-full p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs text-muted">{subjectName(subject, L)}</p>
-                    <Badge tone={WORK_STATUS_TONE[status]}>{t(`workStatus.${status}`)}</Badge>
-                  </div>
-                  <h2 className="mt-1 text-lg font-semibold" lang={a.language}>
-                    <Link href={`/my/assignments/${a.id}`} className="hover:text-primary">
-                      {a.title}
-                    </Link>
-                  </h2>
-                  <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-                    {t("portal.deadline")}: <span className="font-medium text-foreground">{formatDate(a.deadline, L, true)}</span>
-                    {days !== null && !submission && (
-                      <Badge tone={days < 0 ? "danger" : days <= 2 ? "warning" : "neutral"}>{days < 0 ? t("common.overdue") : days === 0 ? t("common.dueToday") : t("common.daysLeft", { n: days })}</Badge>
+                <Card className="flex h-full overflow-hidden">
+                  <SubjectBanner theme={subjectTheme(subject)} compact className="w-20 shrink-0 sm:w-28" />
+                  <div className="min-w-0 flex-1 p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs text-muted">{subjectName(subject, L)}</p>
+                      <Badge tone={WORK_STATUS_TONE[status]}>{t(`workStatus.${status}`)}</Badge>
+                    </div>
+                    <h2 className="mt-1 font-serif text-xl font-bold leading-snug" lang={a.language}>
+                      <Link href={`/my/assignments/${a.id}`} className="hover:text-primary">
+                        {a.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                      {t("portal.deadline")}: <span className="font-medium text-foreground">{formatDate(a.deadline, L, true)}</span>
+                      {days !== null && !submission && (
+                        <Badge tone={days < 0 ? "danger" : days <= 2 ? "warning" : "neutral"}>{days < 0 ? t("common.overdue") : days === 0 ? t("common.dueToday") : t("common.daysLeft", { n: days })}</Badge>
+                      )}
+                    </p>
+                    {status === "revision_required" && submission?.revision_deadline && (
+                      <p className="mt-2 text-sm text-warning">{t("portal.revisionRequested", { date: formatDate(submission.revision_deadline, L, true) })}</p>
                     )}
-                  </p>
-                  {status === "revision_required" && submission?.revision_deadline && (
-                    <p className="mt-2 text-sm text-warning">{t("portal.revisionRequested", { date: formatDate(submission.revision_deadline, L, true) })}</p>
-                  )}
+                  </div>
                 </Card>
               </li>
             );

@@ -8,6 +8,7 @@ import { getAssignmentDetail } from "@/lib/services/assignments";
 import { makeT } from "@/i18n";
 import { orNotFound, titled } from "@/lib/page-meta";
 import { AssignmentStatusActions } from "./status-actions";
+import { subjectTheme } from "@/lib/subject-theme";
 
 export const generateMetadata = titled("nav.assignments");
 
@@ -22,6 +23,7 @@ export default async function AssignmentPage({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeader
+        art={subjectTheme(d.subject)}
         title={a.title}
         description={`${a.code} · ${d.groups.map((g) => g.name).join(", ") || t("common.none")}`}
         back={{ href: "/assignments", label: t("assignments.title") }}
